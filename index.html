@@ -22,6 +22,8 @@
     --teal: #2DD4BF;     /* 互動用主色，與紅色語意分開 */
     --teal-dim: rgba(45,212,191,0.12);
     --amber: #E8A33D;
+    --green: #3FA66B;    /* 台股慣例：跌／賣出＝綠，與紅色（買進/漲）成對比 */
+    --green-dim: rgba(63,166,107,0.14);
 
     --serif: 'Noto Serif TC', serif;
     --sans: 'Noto Sans TC', sans-serif;
@@ -244,6 +246,83 @@
     color:var(--ink-faint);
   }
 
+  /* ============ 5日動態排行 ============ */
+  .moves-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1rem;
+  }
+  @media (max-width: 760px){
+    .moves-grid{ grid-template-columns:1fr; }
+  }
+  .moves-col{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:1.1rem 1.2rem;
+  }
+  .moves-col h3{
+    font-family:var(--mono);
+    font-size:0.78rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:0 0 0.9rem;
+    padding-bottom:0.7rem;
+    border-bottom:1px solid var(--line);
+  }
+  .moves-col.buy h3{ color:var(--red); }
+  .moves-col.sell h3{ color:var(--green); }
+  ol.moves-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    counter-reset:rank;
+  }
+  ol.moves-list li{
+    display:flex;
+    align-items:center;
+    gap:0.6rem;
+    padding:0.45rem 0;
+    border-bottom:1px solid rgba(38,46,61,0.5);
+  }
+  ol.moves-list li:last-child{ border-bottom:none; }
+  ol.moves-list li::before{
+    counter-increment:rank;
+    content:counter(rank);
+    font-family:var(--mono);
+    font-size:0.72rem;
+    color:var(--ink-faint);
+    width:1.1rem;
+    flex-shrink:0;
+  }
+  .moves-item-body{ flex:1; min-width:0; }
+  .moves-item-code{
+    font-family:var(--mono);
+    font-size:0.82rem;
+    color:var(--ink);
+    display:block;
+  }
+  .moves-item-name{
+    font-size:0.76rem;
+    color:var(--ink-faint);
+    display:block;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .moves-count-pill{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    flex-shrink:0;
+    padding:0.15rem 0.5rem;
+    border-radius:20px;
+    background:var(--teal-dim);
+    color:var(--teal);
+  }
+  .moves-col.buy .moves-count-pill{ background:var(--red-dim); color:var(--red); }
+  .moves-col.sell .moves-count-pill{ background:var(--green-dim); color:var(--green); }
+
   /* ============ 基金卡片列表 ============ */
   .fund-grid{
     display:grid;
@@ -281,6 +360,18 @@
     font-family:var(--mono);
     font-size:0.78rem;
     color:var(--ink-dim);
+  }
+  .fund-card .spark{
+    display:block;
+    margin-top:0.7rem;
+  }
+  .fund-card .spark svg{ display:block; width:100%; height:26px; }
+  .fund-card .spark-label{
+    font-family:var(--mono);
+    font-size:0.68rem;
+    color:var(--ink-faint);
+    display:block;
+    margin-top:0.3rem;
   }
 
   /* ============ Modal：完整持股表 ============ */
@@ -388,7 +479,6 @@
 
   <header class="site">
     <p class="eyebrow">Taiwan ETF Holdings Radar</p>
-    <h1 class="title">一檔股票，<em>被幾檔 ETF</em> 抱在手上？</h1>
     <p class="lede">輸入股票代碼，直接看到台灣各投信 ETF 的最新成分股持有狀況與權重排名。</p>
   </header>
 
@@ -408,6 +498,27 @@
       <div id="searchResults"></div>
     </div>
   </div>
+
+  <section class="block" id="movesSection">
+    <div class="block-head">
+      <h2 class="block-title">最近 5 個交易日動態</h2>
+      <span class="block-meta" id="movesMeta">—</span>
+    </div>
+    <div class="moves-grid">
+      <div class="moves-col">
+        <h3>最多基金持有</h3>
+        <ol class="moves-list" id="mostHeldList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
+      </div>
+      <div class="moves-col buy">
+        <h3>最多基金買進</h3>
+        <ol class="moves-list" id="mostBoughtList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
+      </div>
+      <div class="moves-col sell">
+        <h3>最多基金賣出</h3>
+        <ol class="moves-list" id="mostSoldList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
+      </div>
+    </div>
+  </section>
 
   <section class="block" id="fundsSection">
     <div class="block-head">
@@ -458,7 +569,8 @@
 
   var state = {
     raw: [],          // 原始 records
-    byFund: new Map(), // fund_code -> { records:[...], latestDate, source }
+    byFund: new Map(), // fund_code -> { records:[...], latestDate, source, byDate:Map, dates:[desc] }
+    moves: { held: [], bought: [], sold: [] },
   };
 
   var els = {
@@ -467,6 +579,10 @@
     results: document.getElementById("searchResults"),
     fundGrid: document.getElementById("fundGrid"),
     fundsMeta: document.getElementById("fundsMeta"),
+    movesMeta: document.getElementById("movesMeta"),
+    mostHeldList: document.getElementById("mostHeldList"),
+    mostBoughtList: document.getElementById("mostBoughtList"),
+    mostSoldList: document.getElementById("mostSoldList"),
     modalBackdrop: document.getElementById("modalBackdrop"),
     modalTitle: document.getElementById("modalTitle"),
     modalMeta: document.getElementById("modalMeta"),
@@ -500,24 +616,117 @@
     return isNaN(num) ? null : num;
   }
 
+  function parseShares(v){
+    if (v == null || v === "") return null;
+    if (typeof v === "number") return v;
+    var num = parseFloat(String(v).replace(/,/g, "").trim());
+    return isNaN(num) ? null : num;
+  }
+
+  // 不同來源的日期格式（YYYY-MM-DD 或 YYYY/MM/DD）統一成可比較字串
+  function normDate(d){
+    return String(d || "").replace(/\//g, "-");
+  }
+
   function buildIndex(records){
     state.raw = records;
     state.byFund = new Map();
     records.forEach(function(rec){
       var fc = rec.fund_code || "unknown";
       if (!state.byFund.has(fc)){
-        state.byFund.set(fc, { records: [], latestDate: null, source: rec.collector_name || "" });
+        state.byFund.set(fc, { records: [], latestDate: null, source: rec.collector_name || "", byDate: new Map() });
       }
       var bucket = state.byFund.get(fc);
       bucket.records.push(rec);
       if (rec.data_date && (!bucket.latestDate || String(rec.data_date) > String(bucket.latestDate))){
         bucket.latestDate = rec.data_date;
       }
+      var dateKey = rec.data_date || "未知日期";
+      if (!bucket.byDate.has(dateKey)) bucket.byDate.set(dateKey, []);
+      bucket.byDate.get(dateKey).push(rec);
+    });
+
+    // 每個基金依日期新到舊排序，供 sparkline 與買賣比較使用
+    state.byFund.forEach(function(bucket){
+      bucket.dates = Array.from(bucket.byDate.keys()).sort(function(a, b){
+        return normDate(b).localeCompare(normDate(a));
+      });
     });
   }
 
+  function buildMoves(){
+    var heldCount = new Map();   // stockCode -> { count, name }
+    var boughtCount = new Map(); // stockCode -> { count, name }
+    var soldCount = new Map();   // stockCode -> { count, name }
+
+    function bump(map, code, name){
+      var entry = map.get(code) || { count: 0, name: name };
+      entry.count += 1;
+      if (!entry.name && name) entry.name = name;
+      map.set(code, entry);
+    }
+
+    state.byFund.forEach(function(bucket){
+      if (!bucket.dates.length) return;
+
+      // 最新一天：計入「最多基金持有」
+      var latestRecords = bucket.byDate.get(bucket.dates[0]) || [];
+      var seenInFund = new Set();
+      latestRecords.forEach(function(rec){
+        var n = norm(rec);
+        if (!n.stockCode || seenInFund.has(n.stockCode)) return;
+        seenInFund.add(n.stockCode);
+        bump(heldCount, n.stockCode, n.stockName);
+      });
+
+      // 需要至少兩天資料才能比較買賣
+      if (bucket.dates.length < 2) return;
+      var prevRecords = bucket.byDate.get(bucket.dates[1]) || [];
+
+      var latestShares = new Map();
+      latestRecords.forEach(function(rec){
+        var n = norm(rec);
+        if (!n.stockCode) return;
+        latestShares.set(n.stockCode, { shares: parseShares(n.shares), name: n.stockName });
+      });
+      var prevShares = new Map();
+      prevRecords.forEach(function(rec){
+        var n = norm(rec);
+        if (!n.stockCode) return;
+        prevShares.set(n.stockCode, { shares: parseShares(n.shares), name: n.stockName });
+      });
+
+      var allCodes = new Set([].concat(Array.from(latestShares.keys()), Array.from(prevShares.keys())));
+      allCodes.forEach(function(code){
+        var latest = latestShares.get(code);
+        var prev = prevShares.get(code);
+        var latestVal = latest && latest.shares != null ? latest.shares : 0;
+        var prevVal = prev && prev.shares != null ? prev.shares : 0;
+        var name = (latest && latest.name) || (prev && prev.name) || "";
+        if (latestVal > prevVal){
+          bump(boughtCount, code, name);
+        } else if (latestVal < prevVal){
+          bump(soldCount, code, name);
+        }
+      });
+    });
+
+    function toRankedArray(map, limit){
+      return Array.from(map.entries())
+        .map(function(entry){ return { code: entry[0], name: entry[1].name, count: entry[1].count }; })
+        .sort(function(a, b){ return b.count - a.count; })
+        .slice(0, limit);
+    }
+
+    state.moves = {
+      held: toRankedArray(heldCount, 10),
+      bought: toRankedArray(boughtCount, 10),
+      sold: toRankedArray(soldCount, 10),
+    };
+  }
+
   function renderTicker(){
-    var sample = state.raw.slice(0, 60);
+    var sample = state.raw.slice(0, 10);
     if (!sample.length){ return; }
     var pieces = sample.map(function(rec){
       var n = norm(rec);
@@ -530,6 +739,81 @@
     els.ticker.innerHTML = pieces.join("") + pieces.join("");
   }
 
+  function renderMoves(){
+    var fundsWithTwoDays = 0;
+    state.byFund.forEach(function(bucket){ if (bucket.dates.length >= 2) fundsWithTwoDays += 1; });
+    els.movesMeta.textContent = fundsWithTwoDays + " 檔基金有足夠天數可比較買賣（其餘僅單日快照，只計入「最多基金持有」）";
+
+    function renderList(el, items, emptyText){
+      if (!items.length){
+        el.innerHTML = '<li class="empty-msg" style="border:none;">' + escapeHtml(emptyText) + '</li>';
+        return;
+      }
+      el.innerHTML = items.map(function(item){
+        return "<li>" +
+          '<span class="moves-item-body">' +
+            '<span class="moves-item-code">' + escapeHtml(item.code) + '</span>' +
+            '<span class="moves-item-name">' + escapeHtml(item.name || "—") + '</span>' +
+          '</span>' +
+          '<span class="moves-count-pill">' + item.count + ' 檔基金</span>' +
+        "</li>";
+      }).join("");
+    }
+
+    renderList(els.mostHeldList, state.moves.held, "尚無資料");
+    renderList(els.mostBoughtList, state.moves.bought, "近期無足夠天數可比較");
+    renderList(els.mostSoldList, state.moves.sold, "近期無足夠天數可比較");
+  }
+
+  // 為單一基金畫出持股檔數的小折線圖（sparkline）
+  function buildSparklineSvg(points){
+    var width = 220, height = 26, padX = 3, padY = 4;
+    if (!points.length){
+      return '<svg viewBox="0 0 ' + width + ' ' + height + '"></svg>';
+    }
+    if (points.length === 1){
+      var cy = height / 2;
+      return '<svg viewBox="0 0 ' + width + ' ' + height + '">' +
+        '<circle cx="' + (width/2) + '" cy="' + cy + '" r="2.5" fill="var(--teal)"><title>' +
+        escapeHtml(points[0].date) + '：' + points[0].value + ' 檔</title></circle></svg>';
+    }
+    var values = points.map(function(p){ return p.value; });
+    var min = Math.min.apply(null, values);
+    var max = Math.max.apply(null, values);
+    var range = (max - min) || 1;
+    var stepX = (width - padX * 2) / (points.length - 1);
+
+    var coords = points.map(function(p, i){
+      var x = padX + stepX * i;
+      var y = height - padY - ((p.value - min) / range) * (height - padY * 2);
+      return { x: x, y: y, p: p };
+    });
+
+    var pathD = coords.map(function(c, i){ return (i === 0 ? "M" : "L") + c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+    var lastPoint = coords[coords.length - 1];
+    var firstVal = values[0], lastVal = values[values.length - 1];
+    var trendColor = lastVal > firstVal ? "var(--red)" : (lastVal < firstVal ? "var(--green)" : "var(--teal)");
+
+    var circles = coords.map(function(c){
+      return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="1.6" fill="' + trendColor + '">' +
+        '<title>' + escapeHtml(c.p.date) + '：' + c.p.value + ' 檔</title></circle>';
+    }).join("");
+
+    return '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none">' +
+      '<path d="' + pathD + '" fill="none" stroke="' + trendColor + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />' +
+      circles +
+      '</svg>';
+  }
+
+  function fundSparklinePoints(bucket){
+    // 依日期由舊到新，計算每天的持股檔數（sparkline 的 y 值）
+    var ascDates = bucket.dates.slice().reverse();
+    return ascDates.map(function(d){
+      return { date: d, value: (bucket.byDate.get(d) || []).length };
+    });
+  }
+
+
   function renderFundGrid(){
     var codes = Array.from(state.byFund.keys()).sort();
     els.fundsMeta.textContent = codes.length + " 檔基金 · " + state.raw.length + " 筆持股紀錄";
@@ -539,10 +823,16 @@
     }
     els.fundGrid.innerHTML = codes.map(function(fc){
       var bucket = state.byFund.get(fc);
+      var points = fundSparklinePoints(bucket);
+      var sparkLabel = points.length >= 2
+        ? "近 " + points.length + " 個交易日持股檔數"
+        : "僅單日快照，無趨勢可畫";
       return '<button class="fund-card" data-fund="' + escapeHtml(fc) + '">' +
              '<span class="code">' + escapeHtml(fc) + '</span>' +
              '<span class="source">' + escapeHtml(bucket.source || "—") + '</span>' +
              '<span class="count">' + bucket.records.length + ' 檔成分股 · ' + escapeHtml(bucket.latestDate || "日期未知") + '</span>' +
+             '<span class="spark">' + buildSparklineSvg(points) + '</span>' +
+             '<span class="spark-label">' + escapeHtml(sparkLabel) + '</span>' +
              '</button>';
     }).join("");
 
@@ -660,13 +950,19 @@
       })
       .then(function(records){
         buildIndex(Array.isArray(records) ? records : []);
+        buildMoves();
         renderTicker();
+        renderMoves();
         renderFundGrid();
       })
       .catch(function(err){
         els.fundGrid.innerHTML = '<p class="error-msg">資料讀取失敗：' + escapeHtml(err.message) +
           '。請確認 data.json 是否已推送到 GitHub main 分支。</p>';
         els.ticker.innerHTML = '<span>資料暫時無法載入</span>';
+        els.movesMeta.textContent = "—";
+        [els.mostHeldList, els.mostBoughtList, els.mostSoldList].forEach(function(el){
+          el.innerHTML = '<li class="empty-msg" style="border:none;">資料讀取失敗</li>';
+        });
       });
   }
 
