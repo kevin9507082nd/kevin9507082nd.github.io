@@ -323,6 +323,8 @@
   .moves-col.buy .moves-count-pill{ background:var(--red-dim); color:var(--red); }
   .moves-col.sell .moves-count-pill{ background:var(--green-dim); color:var(--green); }
 
+  .hidden{ display:none !important; }
+
   /* ============ 基金卡片列表 ============ */
   .fund-grid{
     display:grid;
@@ -477,11 +479,6 @@
     </div>
   </div>
 
-  <header class="site">
-    <p class="eyebrow">Taiwan ETF Holdings Radar</p>
-    <p class="lede">輸入股票代碼，直接看到台灣各投信 ETF 的最新成分股持有狀況與權重排名。</p>
-  </header>
-
   <div class="hero-search">
     <div class="search-panel">
       <div class="search-row">
@@ -490,7 +487,7 @@
                placeholder="輸入股票代碼，例如 2330 或 AMD US" aria-label="輸入股票代碼查詢" />
       </div>
       <div class="search-hint">
-        試試看：
+        Ex：
         <button type="button" data-code="2330">2330 台積電</button>
         <button type="button" data-code="2454">2454 聯發科</button>
         <button type="button" data-code="2308">2308 台達電</button>
@@ -520,12 +517,12 @@
     </div>
   </section>
 
-  <section class="block" id="fundsSection">
+  <section class="block" id="browseSection">
     <div class="block-head">
-      <h2 class="block-title">瀏覽全部 ETF</h2>
-      <span class="block-meta" id="fundsMeta">—</span>
+      <h2 class="block-title" id="browseTitle">瀏覽全部股票</h2>
+      <span class="block-meta" id="browseMeta">—</span>
     </div>
-    <div class="fund-grid" id="fundGrid">
+    <div class="fund-grid" id="stockGrid">
       <p class="loading-msg">正在讀取資料…</p>
     </div>
   </section>
@@ -548,7 +545,7 @@
       <div class="modal-body">
         <table class="holdings">
           <thead>
-            <tr>
+            <tr id="modalTheadRow">
               <th>代碼</th>
               <th>名稱</th>
               <th class="num">股數</th>
@@ -577,13 +574,15 @@
     ticker: document.getElementById("tickerTrack"),
     input: document.getElementById("stockInput"),
     results: document.getElementById("searchResults"),
-    fundGrid: document.getElementById("fundGrid"),
-    fundsMeta: document.getElementById("fundsMeta"),
+    stockGrid: document.getElementById("stockGrid"),
+    browseTitle: document.getElementById("browseTitle"),
+    browseMeta: document.getElementById("browseMeta"),
     movesMeta: document.getElementById("movesMeta"),
     mostHeldList: document.getElementById("mostHeldList"),
     mostBoughtList: document.getElementById("mostBoughtList"),
     mostSoldList: document.getElementById("mostSoldList"),
     modalBackdrop: document.getElementById("modalBackdrop"),
+    modalTheadRow: document.getElementById("modalTheadRow"),
     modalTitle: document.getElementById("modalTitle"),
     modalMeta: document.getElementById("modalMeta"),
     modalBody: document.getElementById("modalTableBody"),
@@ -596,16 +595,45 @@
     });
   }
 
+  function toCodeString(v){
+    // 不同來源的股票代碼有時是數字型別、有時是字串型別；
+    // 統一轉成字串，否則同一支股票會因型別不同被當成兩個不同的 Map key，
+    // 且數字型別呼叫 .localeCompare 會直接報錯。
+    if (v == null || v === "") return "";
+    return String(v).trim();
+  }
+
   function norm(rec){
     // normalized 欄位優先；找不到就從 holding_json 原始欄位盡量補
     var n = rec.normalized || {};
     var raw = rec.holding_json || {};
     return {
-      stockCode: n.stock_code || rec.stock_code || "",
+      stockCode: toCodeString(n.stock_code || rec.stock_code || ""),
       stockName: n.stock_name || raw.stocName || raw["股票名稱"] || raw.DetailName || "",
       shares: n.shares || raw.share || raw["股數"] || raw.Share || "",
       weightRaw: n.weight_pct || raw.weight || raw["權重(%)"] || raw.NavRate || raw.weightRound || null,
     };
+  }
+
+  // collector_name（程式內部代號）→ 中文公司名，作為 data.json 裡 company_name
+  // 尚未補齊或還沒重新匯出時的前端備援對照表
+  var COMPANY_NAMES = {
+    abfunds: "聯博投信",
+    allianz: "安聯投信",
+    capital: "群益投信",
+    fhtrust: "復華投信",
+    fsitc: "第一金投信",
+    kgifund: "凱基投信",
+    megafunds: "兆豐投信",
+    jpmorgan: "摩根投信",
+    nomura: "野村投信",
+    ezmoney: "統一投信",
+    yuanta: "元大投信",
+  };
+
+  // 優先用資料庫回傳的 company_name；沒有就查前端對照表；都沒有才退回英文代號
+  function companyLabel(rec){
+    return (rec && rec.company_name) || COMPANY_NAMES[rec && rec.collector_name] || (rec && rec.collector_name) || "—";
   }
 
   function weightToNumber(w){
@@ -632,9 +660,9 @@
     state.raw = records;
     state.byFund = new Map();
     records.forEach(function(rec){
-      var fc = rec.fund_code || "unknown";
+      var fc = toCodeString(rec.fund_code) || "unknown";
       if (!state.byFund.has(fc)){
-        state.byFund.set(fc, { records: [], latestDate: null, source: rec.collector_name || "", byDate: new Map() });
+        state.byFund.set(fc, { records: [], latestDate: null, source: companyLabel(rec), byDate: new Map() });
       }
       var bucket = state.byFund.get(fc);
       bucket.records.push(rec);
@@ -726,7 +754,7 @@
   }
 
   function renderTicker(){
-    var sample = state.raw.slice(0, 10);
+    var sample = state.raw.slice(0, 60);
     if (!sample.length){ return; }
     var pieces = sample.map(function(rec){
       var n = norm(rec);
@@ -805,70 +833,119 @@
       '</svg>';
   }
 
-  function fundSparklinePoints(bucket){
-    // 依日期由舊到新，計算每天的持股檔數（sparkline 的 y 值）
-    var ascDates = bucket.dates.slice().reverse();
-    return ascDates.map(function(d){
-      return { date: d, value: (bucket.byDate.get(d) || []).length };
+  // 以股票為主軸，彙整「目前被哪些基金持有」與「每天被幾檔基金持有」
+  function buildStockIndex(){
+    state.byStock = new Map(); // stockCode -> { name, fundsLatest:Map(fundCode->{rec,weight,shares}), byDate:Map(date->Set(fundCode)) }
+
+    function ensure(code, name){
+      if (!state.byStock.has(code)){
+        state.byStock.set(code, { name: name || "", fundsLatest: new Map(), byDate: new Map() });
+      }
+      var entry = state.byStock.get(code);
+      if (!entry.name && name) entry.name = name;
+      return entry;
+    }
+
+    // 目前持有：只取每檔基金「自己最新一天」的持股，避免把歷史資料誤算成現況
+    state.byFund.forEach(function(bucket, fundCode){
+      if (!bucket.dates.length) return;
+      var latestRecords = bucket.byDate.get(bucket.dates[0]) || [];
+      var seen = new Set();
+      latestRecords.forEach(function(rec){
+        var n = norm(rec);
+        if (!n.stockCode || seen.has(n.stockCode)) return;
+        seen.add(n.stockCode);
+        var entry = ensure(n.stockCode, n.stockName);
+        entry.fundsLatest.set(fundCode, { rec: rec, weight: weightToNumber(n.weightRaw), shares: n.shares });
+      });
+    });
+
+    // 趨勢：直接從原始資料，統計每個日期各有幾檔基金持有該股票
+    state.raw.forEach(function(rec){
+      var n = norm(rec);
+      if (!n.stockCode || !rec.data_date) return;
+      var entry = ensure(n.stockCode, n.stockName);
+      var d = normDate(rec.data_date);
+      if (!entry.byDate.has(d)) entry.byDate.set(d, new Set());
+      entry.byDate.get(d).add(rec.fund_code);
     });
   }
 
+  function stockSparklinePoints(entry){
+    var dates = Array.from(entry.byDate.keys()).sort(function(a, b){ return String(a).localeCompare(String(b)); });
+    return dates.map(function(d){ return { date: d, value: entry.byDate.get(d).size }; });
+  }
 
-  function renderFundGrid(){
-    var codes = Array.from(state.byFund.keys()).sort();
-    els.fundsMeta.textContent = codes.length + " 檔基金 · " + state.raw.length + " 筆持股紀錄";
+  // 動態切換 modal 表頭欄位（股票模式 vs 基金模式，欄位不同）
+  function setModalHeaders(cols){
+    els.modalTheadRow.innerHTML = cols.map(function(c){
+      return '<th' + (c.num ? ' class="num"' : '') + '>' + escapeHtml(c.label) + '</th>';
+    }).join("");
+  }
+
+  function renderStockGrid(){
+    var codes = Array.from(state.byStock.keys());
+    // 依「目前被幾檔基金持有」由多到少排序，最受歡迎的股票排最前面
+    codes.sort(function(a, b){
+      var diff = state.byStock.get(b).fundsLatest.size - state.byStock.get(a).fundsLatest.size;
+      return diff !== 0 ? diff : String(a).localeCompare(String(b));
+    });
     if (!codes.length){
-      els.fundGrid.innerHTML = '<p class="empty-msg">目前沒有資料。</p>';
+      els.stockGrid.innerHTML = '<p class="empty-msg">目前沒有資料。</p>';
       return;
     }
-    els.fundGrid.innerHTML = codes.map(function(fc){
-      var bucket = state.byFund.get(fc);
-      var points = fundSparklinePoints(bucket);
+    els.stockGrid.innerHTML = codes.map(function(code){
+      var entry = state.byStock.get(code);
+      var points = stockSparklinePoints(entry);
       var sparkLabel = points.length >= 2
-        ? "近 " + points.length + " 個交易日持股檔數"
+        ? "近 " + points.length + " 個交易日持有基金數"
         : "僅單日快照，無趨勢可畫";
-      return '<button class="fund-card" data-fund="' + escapeHtml(fc) + '">' +
-             '<span class="code">' + escapeHtml(fc) + '</span>' +
-             '<span class="source">' + escapeHtml(bucket.source || "—") + '</span>' +
-             '<span class="count">' + bucket.records.length + ' 檔成分股 · ' + escapeHtml(bucket.latestDate || "日期未知") + '</span>' +
+      return '<button class="fund-card" data-stock="' + escapeHtml(code) + '">' +
+             '<span class="code">' + escapeHtml(code) + '</span>' +
+             '<span class="source">' + escapeHtml(entry.name || "—") + '</span>' +
+             '<span class="count">' + entry.fundsLatest.size + ' 檔基金持有</span>' +
              '<span class="spark">' + buildSparklineSvg(points) + '</span>' +
              '<span class="spark-label">' + escapeHtml(sparkLabel) + '</span>' +
              '</button>';
     }).join("");
 
-    els.fundGrid.querySelectorAll(".fund-card").forEach(function(btn){
-      btn.addEventListener("click", function(){ openFundModal(btn.getAttribute("data-fund")); });
+    els.stockGrid.querySelectorAll(".fund-card").forEach(function(btn){
+      btn.addEventListener("click", function(){ openStockModal(btn.getAttribute("data-stock")); });
     });
   }
 
-  function openFundModal(fundCode){
-    var bucket = state.byFund.get(fundCode);
-    if (!bucket) return;
-    els.modalTitle.textContent = fundCode;
-    els.modalMeta.textContent = (bucket.source || "—") + " · 資料日期 " + (bucket.latestDate || "未知") +
-      " · 共 " + bucket.records.length + " 檔成分股";
+  function openStockModal(stockCode){
+    var entry = state.byStock.get(stockCode);
+    if (!entry) return;
 
-    var rows = bucket.records.map(function(rec){
-      var n = norm(rec);
-      var w = weightToNumber(n.weightRaw);
-      return { n: n, w: w };
+    els.modalTitle.textContent = stockCode + (entry.name ? "　" + entry.name : "");
+    els.modalMeta.textContent = entry.fundsLatest.size + " 檔基金持有（依各基金最新一天資料）";
+    setModalHeaders([{ label: "基金代號" }, { label: "來源" }, { label: "股數", num: true }, { label: "權重", num: true }]);
+
+    var rows = Array.from(entry.fundsLatest.entries()).map(function(pair){
+      var fundCode = pair[0], info = pair[1];
+      return { fundCode: fundCode, company: companyLabel(info.rec), shares: info.shares, weight: info.weight };
     }).sort(function(a, b){
-      if (a.w == null && b.w == null) return 0;
-      if (a.w == null) return 1;
-      if (b.w == null) return -1;
-      return b.w - a.w;
+      if (a.weight == null && b.weight == null) return 0;
+      if (a.weight == null) return 1;
+      if (b.weight == null) return -1;
+      return b.weight - a.weight;
     });
 
     els.modalBody.innerHTML = rows.map(function(r){
       return "<tr>" +
-        '<td>' + escapeHtml(r.n.stockCode) + '</td>' +
-        '<td class="name">' + escapeHtml(r.n.stockName) + '</td>' +
-        '<td class="num">' + escapeHtml(r.n.shares) + '</td>' +
-        '<td class="num">' + (r.w != null ? r.w.toFixed(2) + '%' : '—') + '</td>' +
+        '<td>' + escapeHtml(r.fundCode) + '</td>' +
+        '<td class="name">' + escapeHtml(r.company) + '</td>' +
+        '<td class="num">' + escapeHtml(r.shares) + '</td>' +
+        '<td class="num">' + (r.weight != null ? r.weight.toFixed(2) + '%' : '—') + '</td>' +
         "</tr>";
     }).join("");
 
     els.modalBackdrop.classList.add("open");
+  }
+
+  function updateBrowseMeta(){
+    els.browseMeta.textContent = state.byStock.size + " 檔股票 · " + state.raw.length + " 筆持股紀錄";
   }
 
   els.modalClose.addEventListener("click", function(){ els.modalBackdrop.classList.remove("open"); });
@@ -921,7 +998,7 @@
       var pct = item.w != null ? Math.max(4, (item.w / maxW) * 100) : 0;
       return '<div class="result-card">' +
         '<div>' +
-          '<span class="fund-id">' + escapeHtml(item.rec.fund_code) + ' · ' + escapeHtml(item.rec.collector_name || "") + '</span>' +
+          '<span class="fund-id">' + escapeHtml(item.rec.fund_code) + ' · ' + escapeHtml(companyLabel(item.rec)) + '</span>' +
           '<span class="fund-name">' + escapeHtml(item.n.stockName || item.n.stockCode) + '</span>' +
         '</div>' +
         '<div class="weight-bar-wrap">' +
@@ -953,10 +1030,12 @@
         buildMoves();
         renderTicker();
         renderMoves();
-        renderFundGrid();
+        buildStockIndex();
+        renderStockGrid();
+        updateBrowseMeta();
       })
       .catch(function(err){
-        els.fundGrid.innerHTML = '<p class="error-msg">資料讀取失敗：' + escapeHtml(err.message) +
+        els.stockGrid.innerHTML = '<p class="error-msg">資料讀取失敗：' + escapeHtml(err.message) +
           '。請確認 data.json 是否已推送到 GitHub main 分支。</p>';
         els.ticker.innerHTML = '<span>資料暫時無法載入</span>';
         els.movesMeta.textContent = "—";
