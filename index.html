@@ -754,7 +754,7 @@
   }
 
   function renderTicker(){
-    var sample = state.raw.slice(0, 60);
+    var sample = state.raw.slice(0, 10);
     if (!sample.length){ return; }
     var pieces = sample.map(function(rec){
       var n = norm(rec);
