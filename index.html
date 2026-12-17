@@ -467,9 +467,10 @@
           <h2>空間分佈圖（地圖底圖）</h2>
           <div class="section-tools">
             <select id="basemapSelect" aria-label="底圖選擇">
-              <option value="carto-light">CartoDB 淺色地圖</option>
-              <option value="osm">OpenStreetMap 標準地圖</option>
-              <option value="carto-dark">CartoDB 暗色地圖</option>
+              <option value="nlsc-emap">臺灣通用電子地圖 (NLSC)</option>
+              <option value="nlsc-emap6">臺灣通用電子地圖・無等高線 (NLSC)</option>
+              <option value="esri-gray">Esri 淺灰底圖</option>
+              <option value="osm">OpenStreetMap（需 http:// 開啟）</option>
               <option value="none">無底圖（純背景）</option>
             </select>
             <button id="fitBoundsBtn" type="button" class="small">重置視角</button>
@@ -543,12 +544,27 @@
     let highlightRing = null;
 
     const BASEMAPS = {
-      "carto-light": {
-        url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      "nlsc-emap": {
+        url: "https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}",
         options: {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxNativeZoom: 20,
+          attribution: "&copy; 內政部國土測繪中心 (NLSC)",
+          maxNativeZoom: 19,
+          maxZoom: 20
+        }
+      },
+      "nlsc-emap6": {
+        url: "https://wmts.nlsc.gov.tw/wmts/EMAP6/default/GoogleMapsCompatible/{z}/{y}/{x}",
+        options: {
+          attribution: "&copy; 內政部國土測繪中心 (NLSC)",
+          maxNativeZoom: 19,
+          maxZoom: 20
+        }
+      },
+      "esri-gray": {
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        options: {
+          attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+          maxNativeZoom: 16,
           maxZoom: 20
         }
       },
@@ -556,16 +572,8 @@
         url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         options: {
           attribution: "&copy; OpenStreetMap contributors",
+          referrerPolicy: "strict-origin-when-cross-origin",
           maxNativeZoom: 19,
-          maxZoom: 20
-        }
-      },
-      "carto-dark": {
-        url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        options: {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxNativeZoom: 20,
           maxZoom: 20
         }
       },
