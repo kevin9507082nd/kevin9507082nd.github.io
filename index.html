@@ -1,1053 +1,824 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>持股雷達 — 台灣 ETF 成分股查詢</title>
-<meta name="description" content="輸入股票代碼，查出台灣有哪些 ETF 持有這檔股票；或瀏覽各檔 ETF 的完整成分股清單。" />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg: #0B0E14;
-    --panel: #141922;
-    --panel-2: #191F2B;
-    --line: #262E3D;
-    --ink: #E7EAF0;
-    --ink-dim: #8B93A7;
-    --ink-faint: #545D70;
-    --red: #D0342C;      /* 台股慣例：漲＝紅，用於權重/重要度強調 */
-    --red-dim: rgba(208,52,44,0.14);
-    --teal: #2DD4BF;     /* 互動用主色，與紅色語意分開 */
-    --teal-dim: rgba(45,212,191,0.12);
-    --amber: #E8A33D;
-    --green: #3FA66B;    /* 台股慣例：跌／賣出＝綠，與紅色（買進/漲）成對比 */
-    --green-dim: rgba(63,166,107,0.14);
-
-    --serif: 'Noto Serif TC', serif;
-    --sans: 'Noto Sans TC', sans-serif;
-    --mono: 'JetBrains Mono', monospace;
-
-    --radius: 10px;
-  }
-
-  *{ box-sizing:border-box; }
-  html{ scroll-behavior:smooth; }
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--ink);
-    font-family:var(--sans);
-    line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-  }
-  a{ color:inherit; }
-  :focus-visible{
-    outline:2px solid var(--teal);
-    outline-offset:2px;
-    border-radius:4px;
-  }
-
-  /* ============ 頂部走馬燈 Ticker ============ */
-  .ticker-wrap{
-    border-bottom:1px solid var(--line);
-    background:var(--panel);
-    overflow:hidden;
-    white-space:nowrap;
-    height:38px;
-    display:flex;
-    align-items:center;
-  }
-  .ticker-track{
-    display:inline-flex;
-    gap:2.5rem;
-    padding-left:100%;
-    animation:ticker 45s linear infinite;
-    font-family:var(--mono);
-    font-size:0.8rem;
-    color:var(--ink-dim);
-  }
-  .ticker-track span b{ color:var(--ink); font-weight:500; }
-  .ticker-track span.up{ color:var(--red); }
-  @keyframes ticker{
-    from{ transform:translateX(0); }
-    to{ transform:translateX(-100%); }
-  }
-  @media (prefers-reduced-motion: reduce){
-    .ticker-track{ animation:none; padding-left:1rem; }
-  }
-
-  /* ============ Header ============ */
-  header.site{
-    max-width:1080px;
-    margin:0 auto;
-    padding:3.2rem 1.5rem 1rem;
-  }
-  .eyebrow{
-    font-family:var(--mono);
-    font-size:0.75rem;
-    letter-spacing:0.12em;
-    color:var(--teal);
-    text-transform:uppercase;
-    margin:0 0 0.9rem;
-  }
-  h1.title{
-    font-family:var(--serif);
-    font-weight:900;
-    font-size:clamp(2.1rem, 5vw, 3.2rem);
-    line-height:1.15;
-    margin:0 0 0.8rem;
-    letter-spacing:0.01em;
-  }
-  h1.title em{
-    font-style:normal;
-    color:var(--red);
-  }
-  p.lede{
-    color:var(--ink-dim);
-    font-size:1.05rem;
-    max-width:560px;
-    margin:0;
-  }
-
-  /* ============ Hero 搜尋（簽名元素）============ */
-  .hero-search{
-    max-width:1080px;
-    margin:2.2rem auto 0;
-    padding:0 1.5rem;
-  }
-  .search-panel{
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:1.4rem;
-    position:relative;
-  }
-  .search-row{
-    display:flex;
-    gap:0.7rem;
-    align-items:center;
-  }
-  .search-row .glyph{
-    font-family:var(--mono);
-    color:var(--ink-faint);
-    font-size:1.1rem;
-    padding-left:0.3rem;
-  }
-  #stockInput{
-    flex:1;
-    background:transparent;
-    border:none;
-    color:var(--ink);
-    font-family:var(--mono);
-    font-size:1.15rem;
-    padding:0.5rem 0.2rem;
-  }
-  #stockInput::placeholder{ color:var(--ink-faint); }
-  #stockInput:focus{ outline:none; }
-  .search-hint{
-    font-size:0.8rem;
-    color:var(--ink-faint);
-    margin-top:0.7rem;
-    padding-top:0.7rem;
-    border-top:1px solid var(--line);
-  }
-  .search-hint button{
-    background:none;
-    border:none;
-    color:var(--teal);
-    font-family:var(--mono);
-    font-size:0.8rem;
-    cursor:pointer;
-    padding:0;
-    margin-right:0.6rem;
-    text-decoration:underline;
-    text-underline-offset:3px;
-  }
-
-  /* 搜尋結果 */
-  #searchResults{ margin-top:1.1rem; }
-  .result-card{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:1rem;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    border-radius:8px;
-    padding:0.85rem 1rem;
-    margin-bottom:0.6rem;
-  }
-  .result-card .fund-id{
-    font-family:var(--mono);
-    font-size:0.72rem;
-    color:var(--ink-faint);
-    display:block;
-    margin-bottom:0.15rem;
-  }
-  .result-card .fund-name{
-    font-weight:500;
-  }
-  .weight-bar-wrap{
-    width:120px;
-    flex-shrink:0;
-  }
-  .weight-num{
-    font-family:var(--mono);
-    font-size:0.95rem;
-    text-align:right;
-    color:var(--red);
-    margin-bottom:0.25rem;
-  }
-  .weight-bar-track{
-    height:5px;
-    background:var(--line);
-    border-radius:3px;
-    overflow:hidden;
-  }
-  .weight-bar-fill{
-    height:100%;
-    background:var(--red);
-    border-radius:3px;
-  }
-  .empty-msg, .error-msg, .loading-msg{
-    color:var(--ink-faint);
-    font-size:0.9rem;
-    padding:0.8rem 0.2rem;
-  }
-  .error-msg{ color:var(--amber); }
-
-  /* ============ Section 共用 ============ */
-  section.block{
-    max-width:1080px;
-    margin:0 auto;
-    padding:3.2rem 1.5rem 0;
-  }
-  .block-head{
-    display:flex;
-    justify-content:space-between;
-    align-items:baseline;
-    flex-wrap:wrap;
-    gap:0.6rem;
-    margin-bottom:1.3rem;
-    border-bottom:1px solid var(--line);
-    padding-bottom:1rem;
-  }
-  h2.block-title{
-    font-family:var(--serif);
-    font-weight:700;
-    font-size:1.5rem;
-    margin:0;
-  }
-  .block-meta{
-    font-family:var(--mono);
-    font-size:0.78rem;
-    color:var(--ink-faint);
-  }
-
-  /* ============ 5日動態排行 ============ */
-  .moves-grid{
-    display:grid;
-    grid-template-columns:repeat(3, 1fr);
-    gap:1rem;
-  }
-  @media (max-width: 760px){
-    .moves-grid{ grid-template-columns:1fr; }
-  }
-  .moves-col{
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:1.1rem 1.2rem;
-  }
-  .moves-col h3{
-    font-family:var(--mono);
-    font-size:0.78rem;
-    letter-spacing:0.04em;
-    text-transform:uppercase;
-    color:var(--ink-dim);
-    margin:0 0 0.9rem;
-    padding-bottom:0.7rem;
-    border-bottom:1px solid var(--line);
-  }
-  .moves-col.buy h3{ color:var(--red); }
-  .moves-col.sell h3{ color:var(--green); }
-  ol.moves-list{
-    list-style:none;
-    margin:0;
-    padding:0;
-    counter-reset:rank;
-  }
-  ol.moves-list li{
-    display:flex;
-    align-items:center;
-    gap:0.6rem;
-    padding:0.45rem 0;
-    border-bottom:1px solid rgba(38,46,61,0.5);
-  }
-  ol.moves-list li:last-child{ border-bottom:none; }
-  ol.moves-list li::before{
-    counter-increment:rank;
-    content:counter(rank);
-    font-family:var(--mono);
-    font-size:0.72rem;
-    color:var(--ink-faint);
-    width:1.1rem;
-    flex-shrink:0;
-  }
-  .moves-item-body{ flex:1; min-width:0; }
-  .moves-item-code{
-    font-family:var(--mono);
-    font-size:0.82rem;
-    color:var(--ink);
-    display:block;
-  }
-  .moves-item-name{
-    font-size:0.76rem;
-    color:var(--ink-faint);
-    display:block;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .moves-count-pill{
-    font-family:var(--mono);
-    font-size:0.72rem;
-    flex-shrink:0;
-    padding:0.15rem 0.5rem;
-    border-radius:20px;
-    background:var(--teal-dim);
-    color:var(--teal);
-  }
-  .moves-col.buy .moves-count-pill{ background:var(--red-dim); color:var(--red); }
-  .moves-col.sell .moves-count-pill{ background:var(--green-dim); color:var(--green); }
-
-  .hidden{ display:none !important; }
-
-  /* ============ 基金卡片列表 ============ */
-  .fund-grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
-    gap:0.8rem;
-  }
-  .fund-card{
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:1.1rem;
-    text-align:left;
-    cursor:pointer;
-    color:var(--ink);
-    font-family:inherit;
-    transition:border-color .15s ease, transform .15s ease;
-  }
-  .fund-card:hover{
-    border-color:var(--teal);
-    transform:translateY(-2px);
-  }
-  .fund-card .code{
-    font-family:var(--mono);
-    font-size:0.95rem;
-    color:var(--teal);
-    display:block;
-    margin-bottom:0.4rem;
-  }
-  .fund-card .source{
-    font-size:0.78rem;
-    color:var(--ink-faint);
-  }
-  .fund-card .count{
-    margin-top:0.6rem;
-    font-family:var(--mono);
-    font-size:0.78rem;
-    color:var(--ink-dim);
-  }
-  .fund-card .spark{
-    display:block;
-    margin-top:0.7rem;
-  }
-  .fund-card .spark svg{ display:block; width:100%; height:26px; }
-  .fund-card .spark-label{
-    font-family:var(--mono);
-    font-size:0.68rem;
-    color:var(--ink-faint);
-    display:block;
-    margin-top:0.3rem;
-  }
-
-  /* ============ Modal：完整持股表 ============ */
-  .modal-backdrop{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:rgba(6,8,12,0.72);
-    z-index:50;
-    padding:2.5rem 1rem;
-    overflow-y:auto;
-  }
-  .modal-backdrop.open{ display:block; }
-  .modal{
-    max-width:760px;
-    margin:0 auto;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    overflow:hidden;
-  }
-  .modal-head{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    padding:1.3rem 1.4rem;
-    border-bottom:1px solid var(--line);
-  }
-  .modal-head h3{
-    font-family:var(--mono);
-    font-size:1.1rem;
-    margin:0 0 0.3rem;
-    color:var(--teal);
-  }
-  .modal-head p{
-    margin:0;
-    font-size:0.82rem;
-    color:var(--ink-faint);
-  }
-  .modal-close{
-    background:none;
-    border:1px solid var(--line);
-    color:var(--ink-dim);
-    border-radius:6px;
-    width:30px;
-    height:30px;
-    cursor:pointer;
-    font-size:1rem;
-    line-height:1;
-    flex-shrink:0;
-  }
-  .modal-close:hover{ color:var(--ink); border-color:var(--ink-faint); }
-  .modal-body{
-    max-height:60vh;
-    overflow-y:auto;
-    padding:0.4rem 0;
-  }
-  table.holdings{
-    width:100%;
-    border-collapse:collapse;
-    font-size:0.88rem;
-  }
-  table.holdings thead th{
-    position:sticky;
-    top:0;
-    background:var(--panel);
-    text-align:left;
-    font-weight:500;
-    color:var(--ink-faint);
-    font-size:0.72rem;
-    letter-spacing:0.05em;
-    text-transform:uppercase;
-    padding:0.6rem 1.4rem;
-    border-bottom:1px solid var(--line);
-  }
-  table.holdings th.num, table.holdings td.num{ text-align:right; }
-  table.holdings tbody td{
-    padding:0.55rem 1.4rem;
-    border-bottom:1px solid rgba(38,46,61,0.5);
-    font-family:var(--mono);
-  }
-  table.holdings tbody td.name{ font-family:var(--sans); }
-  table.holdings tbody tr:hover{ background:var(--panel-2); }
-
-  footer{
-    max-width:1080px;
-    margin:3.5rem auto 0;
-    padding:1.6rem 1.5rem 3rem;
-    border-top:1px solid var(--line);
-    color:var(--ink-faint);
-    font-size:0.8rem;
-    font-family:var(--mono);
-  }
-  footer a{ color:var(--teal); text-decoration:none; }
-  footer a:hover{ text-decoration:underline; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分級遞進式 DBSCAN 空間分類互動網頁</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dde2e8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 14px auto;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .control-group label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    input[type="range"] {
+      width: 150px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .val-pill {
+      min-width: 56px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #f3f4f6;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: #f9fafb;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 220px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .detail-wrap {
+      overflow: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #eceff4;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 700;
+    }
+    td.left, th.left {
+      text-align: left;
+    }
+    .tier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .tier-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .tier-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 500px;
+      cursor: crosshair;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: none;
+      z-index: 50;
+      max-width: 280px;
+    }
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
 </head>
 <body>
-
-  <div class="ticker-wrap" aria-hidden="true">
-    <div class="ticker-track" id="tickerTrack">
-      <span>載入資料中…</span>
+  <header>
+    <div>
+      <h1>分級遞進式 DBSCAN 空間分類互動網頁</h1>
+      <div class="status-note">分級 1 先分類並鎖定群組，分級 2 至 6 逐步加入但不覆寫既有群組標籤</div>
     </div>
-  </div>
+    <span class="badge" id="dataBadge">已內建 6大.csv（150 筆）</span>
+  </header>
 
-  <div class="hero-search">
-    <div class="search-panel">
-      <div class="search-row">
-        <span class="glyph">#</span>
-        <input id="stockInput" type="text" inputmode="text" autocomplete="off"
-               placeholder="輸入股票代碼，例如 2330 或 AMD US" aria-label="輸入股票代碼查詢" />
-      </div>
-      <div class="search-hint">
-        Ex：
-        <button type="button" data-code="2330">2330 台積電</button>
-        <button type="button" data-code="2454">2454 聯發科</button>
-        <button type="button" data-code="2308">2308 台達電</button>
-      </div>
-      <div id="searchResults"></div>
-    </div>
-  </div>
-
-  <section class="block" id="movesSection">
-    <div class="block-head">
-      <h2 class="block-title">最近 5 個交易日動態</h2>
-      <span class="block-meta" id="movesMeta">—</span>
-    </div>
-    <div class="moves-grid">
-      <div class="moves-col">
-        <h3>最多基金持有</h3>
-        <ol class="moves-list" id="mostHeldList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
-      </div>
-      <div class="moves-col buy">
-        <h3>最多基金買進</h3>
-        <ol class="moves-list" id="mostBoughtList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
-      </div>
-      <div class="moves-col sell">
-        <h3>最多基金賣出</h3>
-        <ol class="moves-list" id="mostSoldList"><li class="empty-msg" style="border:none;">讀取中…</li></ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="browseSection">
-    <div class="block-head">
-      <h2 class="block-title" id="browseTitle">瀏覽全部股票</h2>
-      <span class="block-meta" id="browseMeta">—</span>
-    </div>
-    <div class="fund-grid" id="stockGrid">
-      <p class="loading-msg">正在讀取資料…</p>
-    </div>
-  </section>
-
-  <footer>
-    資料來源：
-    <a href="https://github.com/kevin9507082nd/ETF" target="_blank" rel="noopener">github.com/kevin9507082nd/ETF</a>
-    · 每筆持股皆標示原始資料日期，各投信揭露頻率不同，僅供參考，不構成投資建議。
-  </footer>
-
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-head">
-        <div>
-          <h3 id="modalTitle">—</h3>
-          <p id="modalMeta">—</p>
+  <div class="container">
+    <div class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="csvInput">載入 CSV：</label>
+          <input type="file" id="csvInput" accept=".csv,text/csv" />
         </div>
-        <button class="modal-close" id="modalClose" aria-label="關閉視窗">✕</button>
+
+        <div class="control-group">
+          <label for="epsSlider">搜尋半徑 eps (公尺)：</label>
+          <input type="range" id="epsSlider" min="5" max="200" step="0.5" value="50" />
+          <span class="val-pill" id="epsVal">50.0 m</span>
+        </div>
+
+        <div class="control-group">
+          <label for="minSamplesSlider">最小鄰近點數 min_samples：</label>
+          <input type="range" id="minSamplesSlider" min="1" max="15" step="1" value="3" />
+          <span class="val-pill" id="minSamplesVal">3</span>
+        </div>
+
+        <button class="primary" id="runBtn">重新執行 DBSCAN</button>
+        <button id="exportBtn">匯出成果 CSV</button>
       </div>
-      <div class="modal-body">
-        <table class="holdings">
-          <thead>
-            <tr id="modalTheadRow">
-              <th>代碼</th>
-              <th>名稱</th>
-              <th class="num">股數</th>
-              <th class="num">權重</th>
-            </tr>
-          </thead>
-          <tbody id="modalTableBody"></tbody>
-        </table>
+    </div>
+
+    <div class="main-grid">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="panel">
+          <div class="section-title">
+            <span>各分級與群組分布摘要（-1 為雜訊）</span>
+            <span class="status-note" id="clusterCountNote"></span>
+          </div>
+          <div class="table-wrap" id="summaryWrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-title">
+            <span>分類明細結果</span>
+            <span class="status-note" id="rowCountNote"></span>
+          </div>
+          <div class="detail-wrap" id="detailWrap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title">
+          <span>X / Y 群組散佈圖（滑鼠移至點位可查看資訊）</span>
+          <span class="status-note">● 群組 ✕ 雜訊 (-1)</span>
+        </div>
+
+        <div class="tier-bar">
+          <div class="tier-checks" id="tierChecks">
+            <label><input type="checkbox" class="tier-cb" value="1" checked /> 分級 1</label>
+            <label><input type="checkbox" class="tier-cb" value="2" checked /> 分級 2</label>
+            <label><input type="checkbox" class="tier-cb" value="3" checked /> 分級 3</label>
+            <label><input type="checkbox" class="tier-cb" value="4" checked /> 分級 4</label>
+            <label><input type="checkbox" class="tier-cb" value="5" checked /> 分級 5</label>
+            <label><input type="checkbox" class="tier-cb" value="6" checked /> 分級 6</label>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button id="selectAllBtn" type="button">全選</button>
+            <button id="clearAllBtn" type="button">全不選</button>
+          </div>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="scatterCanvas" width="760" height="500"></canvas>
+        </div>
       </div>
     </div>
   </div>
 
-<script>
-(function(){
-  "use strict";
+  <div class="tooltip" id="tooltip"></div>
 
-  var DATA_URL = "https://raw.githubusercontent.com/kevin9507082nd/ETF/main/data.json";
+  <script>
+    const EMBEDDED_RECORDS = [{"OBJECTID": 1, "編號": 1, "照片名稱": 1, "X座標": 120.64569, "Y座標": 24.17856, "照片檔案": NaN, "招牌文字": "OMG玩番", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 2, "編號": 2, "照片名稱": 2, "X座標": 120.64574, "Y座標": 24.17855, "照片檔案": NaN, "招牌文字": "金桑 綠豆沙牛奶專門店", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 3, "編號": 3, "照片名稱": 3, "X座標": 120.64572, "Y座標": 24.17836, "照片檔案": NaN, "招牌文字": "Antidote", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 4, "編號": 4, "照片名稱": 4, "X座標": 120.64573, "Y座標": 24.17806, "照片檔案": NaN, "招牌文字": "奇勒格格屋", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 5, "編號": 5, "照片名稱": 5, "X座標": 120.64571, "Y座標": 24.17792, "照片檔案": NaN, "招牌文字": "大大冰品", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 6, "編號": 6, "照片名稱": 6, "X座標": 120.64527, "Y座標": 24.17792, "照片檔案": NaN, "招牌文字": "刁民酸菜魚", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 7, "編號": 7, "照片名稱": 7, "X座標": 120.64522, "Y座標": 24.17785, "照片檔案": NaN, "招牌文字": "桃鮮子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 8, "編號": 8, "照片名稱": 8, "X座標": 120.64516, "Y座標": 24.17785, "照片檔案": NaN, "招牌文字": "OMA", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 9, "編號": 9, "照片名稱": 9, "X座標": 120.64516, "Y座標": 24.1778, "照片檔案": NaN, "招牌文字": "ROSHP", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 10, "編號": 10, "照片名稱": 10, "X座標": 120.64512, "Y座標": 24.17771, "照片檔案": NaN, "招牌文字": "台運動彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 11, "編號": 11, "照片名稱": 11, "X座標": 120.64518, "Y座標": 24.17748, "照片檔案": NaN, "招牌文字": "3犀家", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 12, "編號": 12, "照片名稱": 12, "X座標": 120.64516, "Y座標": 24.17758, "照片檔案": NaN, "招牌文字": "金點子珠寶", "分類代碼": "L7", "類別名稱": "珠寶金飾", "分級": 2}, {"OBJECTID": 13, "編號": 13, "照片名稱": 13, "X座標": 120.64514, "Y座標": 24.17721, "照片檔案": NaN, "招牌文字": "ADIDAS", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 14, "編號": 14, "照片名稱": 14, "X座標": 120.64508, "Y座標": 24.17697, "照片檔案": NaN, "招牌文字": "BIRKENSTOCK", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 15, "編號": 15, "照片名稱": 15, "X座標": 120.64509, "Y座標": 24.17694, "照片檔案": NaN, "招牌文字": "那個鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 16, "編號": 16, "照片名稱": 16, "X座標": 120.6451, "Y座標": 24.1765, "照片檔案": NaN, "招牌文字": "鶴茶樓", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 17, "編號": 17, "照片名稱": 17, "X座標": 120.64536, "Y座標": 24.17628, "照片檔案": NaN, "招牌文字": "崩潰潮玩", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 18, "編號": 18, "照片名稱": 18, "X座標": 120.64542, "Y座標": 24.17616, "照片檔案": NaN, "招牌文字": "四季流行館", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 19, "編號": 19, "照片名稱": 19, "X座標": 120.6454, "Y座標": 24.17611, "照片檔案": NaN, "招牌文字": "明倫蛋餅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 20, "編號": 20, "照片名稱": 20, "X座標": 120.64541, "Y座標": 24.17601, "照片檔案": NaN, "招牌文字": "日船章魚小丸子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 21, "編號": 21, "照片名稱": 21, "X座標": 120.64556, "Y座標": 24.17598, "照片檔案": NaN, "招牌文字": "炙燒牛排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 22, "編號": 22, "照片名稱": 22, "X座標": 120.64541, "Y座標": 24.17602, "照片檔案": NaN, "招牌文字": "繼光香香雞", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 23, "編號": 23, "照片名稱": 23, "X座標": 120.64555, "Y座標": 24.1759, "照片檔案": NaN, "招牌文字": "赤軍寶飾", "分類代碼": "L7", "類別名稱": "珠寶金飾", "分級": 2}, {"OBJECTID": 24, "編號": 24, "照片名稱": 24, "X座標": 120.6457, "Y座標": 24.17577, "照片檔案": NaN, "招牌文字": "臭豆腐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 25, "編號": 25, "照片名稱": 25, "X座標": 120.6458, "Y座標": 24.17568, "照片檔案": NaN, "招牌文字": "寵物公園", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 26, "編號": 26, "照片名稱": 26, "X座標": 120.6459, "Y座標": 24.17562, "照片檔案": NaN, "招牌文字": "寶雅", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 27, "編號": 27, "照片名稱": 27, "X座標": 120.64601, "Y座標": 24.17553, "照片檔案": NaN, "招牌文字": "豪品鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 28, "編號": 28, "照片名稱": 28, "X座標": 120.6462, "Y座標": 24.17542, "照片檔案": NaN, "招牌文字": "浪人鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 29, "編號": 29, "照片名稱": 29, "X座標": 120.6463, "Y座標": 24.17535, "照片檔案": NaN, "招牌文字": "三媽臭臭鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 30, "編號": 30, "照片名稱": 30, "X座標": 120.64629, "Y座標": 24.17535, "照片檔案": NaN, "招牌文字": "首爾韓鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 31, "編號": 31, "照片名稱": 31, "X座標": 120.64611, "Y座標": 24.17532, "照片檔案": NaN, "招牌文字": "KYMCO", "分類代碼": "L20", "類別名稱": "汽機車", "分級": 4}, {"OBJECTID": 32, "編號": 32, "照片名稱": 32, "X座標": 120.64542, "Y座標": 24.17585, "照片檔案": NaN, "招牌文字": "木瓜牛奶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 33, "編號": 33, "照片名稱": 33, "X座標": 120.64522, "Y座標": 24.17575, "照片檔案": NaN, "招牌文字": "五桐號", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 34, "編號": 34, "照片名稱": 34, "X座標": 120.64515, "Y座標": 24.17567, "照片檔案": NaN, "招牌文字": "螺螄粉", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 35, "編號": 35, "照片名稱": 35, "X座標": 120.64524, "Y座標": 24.17572, "照片檔案": NaN, "招牌文字": "炳叔烤玉米", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 36, "編號": 36, "照片名稱": 36, "X座標": 120.64522, "Y座標": 24.17568, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 37, "編號": 37, "照片名稱": 37, "X座標": 120.64532, "Y座標": 24.17633, "照片檔案": NaN, "招牌文字": "JINART", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 38, "編號": 38, "照片名稱": 38, "X座標": 120.6453, "Y座標": 24.17658, "照片檔案": NaN, "招牌文字": "將軍滷味", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 39, "編號": 39, "照片名稱": 39, "X座標": 120.64515, "Y座標": 24.17675, "照片檔案": NaN, "招牌文字": "公益彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 40, "編號": 40, "照片名稱": 40, "X座標": 120.64515, "Y座標": 24.1768, "照片檔案": NaN, "招牌文字": "高北牛乳大王", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 41, "編號": 41, "照片名稱": 41, "X座標": 120.6451, "Y座標": 24.17704, "照片檔案": NaN, "招牌文字": "萬氏福建炒麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 42, "編號": 42, "照片名稱": 42, "X座標": 120.64521, "Y座標": 24.17727, "照片檔案": NaN, "招牌文字": "JOJO荒唐炸雞", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 43, "編號": 43, "照片名稱": 43, "X座標": 120.6452, "Y座標": 24.17751, "照片檔案": NaN, "招牌文字": "大苑子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 44, "編號": 44, "照片名稱": 44, "X座標": 120.64521, "Y座標": 24.17753, "照片檔案": NaN, "招牌文字": "希望好茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 45, "編號": 45, "照片名稱": 45, "X座標": 120.64521, "Y座標": 24.17821, "照片檔案": NaN, "招牌文字": "微笑運動用品", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 46, "編號": 46, "照片名稱": 46, "X座標": 120.64522, "Y座標": 24.17834, "照片檔案": NaN, "招牌文字": "CONVERSE", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 47, "編號": 47, "照片名稱": 47, "X座標": 120.64522, "Y座標": 24.1784, "照片檔案": NaN, "招牌文字": "BASKETBALL", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 48, "編號": 48, "照片名稱": 48, "X座標": 120.644975, "Y座標": 24.17885, "照片檔案": NaN, "招牌文字": "花茶大師", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 49, "編號": 49, "照片名稱": 49, "X座標": 120.6453472, "Y座標": 24.17890278, "照片檔案": NaN, "招牌文字": "得意時袋", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 50, "編號": 50, "照片名稱": 50, "X座標": 120.64515, "Y座標": 24.17913333, "照片檔案": NaN, "招牌文字": "NB", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 51, "編號": 51, "照片名稱": 51, "X座標": 120.6450722, "Y座標": 24.17923889, "照片檔案": NaN, "招牌文字": "NET", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 52, "編號": 52, "照片名稱": 52, "X座標": 120.645125, "Y座標": 24.17982778, "照片檔案": NaN, "招牌文字": "台灣大哥大", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 53, "編號": 53, "照片名稱": 53, "X座標": 120.6451417, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "序序茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 54, "編號": 54, "照片名稱": 54, "X座標": 120.6451111, "Y座標": 24.18069722, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 55, "編號": 55, "照片名稱": 55, "X座標": 120.6451028, "Y座標": 24.18079722, "照片檔案": NaN, "招牌文字": "金安全鎖印", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 56, "編號": 56, "照片名稱": 56, "X座標": 120.6451111, "Y座標": 24.18085833, "照片檔案": NaN, "招牌文字": "福星小吃", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 57, "編號": 57, "照片名稱": 57, "X座標": 120.6451028, "Y座標": 24.181075, "照片檔案": NaN, "招牌文字": "拉普星球-劇本遊戲館", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 58, "編號": 58, "照片名稱": 58, "X座標": 120.6451028, "Y座標": 24.18115556, "照片檔案": NaN, "招牌文字": "皮衣批發買賣", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 59, "編號": 59, "照片名稱": 59, "X座標": 120.6450944, "Y座標": 24.18119167, "照片檔案": NaN, "招牌文字": "立言通訊", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 60, "編號": 60, "照片名稱": 60, "X座標": 120.6451028, "Y座標": 24.18118056, "照片檔案": NaN, "招牌文字": "大埔鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 61, "編號": 61, "照片名稱": 61, "X座標": 120.6451028, "Y座標": 24.1812, "照片檔案": NaN, "招牌文字": "傑昇通信", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 62, "編號": 62, "照片名稱": 62, "X座標": 120.6449444, "Y座標": 24.18126389, "照片檔案": NaN, "招牌文字": "解毒毒蛇粉", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 63, "編號": 63, "照片名稱": 63, "X座標": 120.6448972, "Y座標": 24.18134444, "照片檔案": NaN, "招牌文字": "YAMAHA", "分類代碼": "L20", "類別名稱": "汽機車", "分級": 4}, {"OBJECTID": 64, "編號": 64, "照片名稱": 64, "X座標": 120.6449194, "Y座標": 24.18143056, "照片檔案": NaN, "招牌文字": "龍鬚糖白糖蔥", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 65, "編號": 65, "照片名稱": 65, "X座標": 120.6450583, "Y座標": 24.18163056, "照片檔案": NaN, "招牌文字": "港媽餡餅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 66, "編號": 66, "照片名稱": 66, "X座標": 120.6450583, "Y座標": 24.18163333, "照片檔案": NaN, "招牌文字": "壽司專門店", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 67, "編號": 67, "照片名稱": 67, "X座標": 120.6450583, "Y座標": 24.18163056, "照片檔案": NaN, "招牌文字": "老田庄", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 68, "編號": 68, "照片名稱": 68, "X座標": 120.6449361, "Y座標": 24.18190556, "照片檔案": NaN, "招牌文字": "大茗", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 69, "編號": 69, "照片名稱": 69, "X座標": 120.6449361, "Y座標": 24.18184722, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 70, "編號": 70, "照片名稱": 70, "X座標": 120.6449583, "Y座標": 24.18168889, "照片檔案": NaN, "招牌文字": "蓮心冰", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 71, "編號": 71, "照片名稱": 71, "X座標": 120.6450056, "Y座標": 24.18163333, "照片檔案": NaN, "招牌文字": "踏踏食食 上海湯包", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 72, "編號": 72, "照片名稱": 72, "X座標": 120.6450361, "Y座標": 24.18158611, "照片檔案": NaN, "招牌文字": "公益彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 73, "編號": 73, "照片名稱": 73, "X座標": 120.6450417, "Y座標": 24.18153611, "照片檔案": NaN, "招牌文字": "南洋一哥", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 74, "編號": 74, "照片名稱": 74, "X座標": 120.6450417, "Y座標": 24.18147222, "照片檔案": NaN, "招牌文字": "逢甲燒餅豆漿", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 75, "編號": 75, "照片名稱": 75, "X座標": 120.6450583, "Y座標": 24.181425, "照片檔案": NaN, "招牌文字": "豚骨麻辣燙", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 76, "編號": 76, "照片名稱": 76, "X座標": 120.6450194, "Y座標": 24.18140556, "照片檔案": NaN, "招牌文字": "炒飯英雄", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 77, "編號": 77, "照片名稱": 77, "X座標": 120.64505, "Y座標": 24.18134444, "照片檔案": NaN, "招牌文字": "小竹屋日式料理", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 78, "編號": 78, "照片名稱": 78, "X座標": 120.64505, "Y座標": 24.18128889, "照片檔案": NaN, "招牌文字": "招牌鴨肉飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 79, "編號": 79, "照片名稱": 79, "X座標": 120.6450667, "Y座標": 24.18126111, "照片檔案": NaN, "招牌文字": "清心福全", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 80, "編號": 80, "照片名稱": 80, "X座標": 120.6451028, "Y座標": 24.18101111, "照片檔案": NaN, "招牌文字": "冒香香", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 81, "編號": 81, "照片名稱": 81, "X座標": 120.6450806, "Y座標": 24.18093056, "照片檔案": NaN, "招牌文字": "A米炊飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 82, "編號": 82, "照片名稱": 82, "X座標": 120.6450667, "Y座標": 24.18085, "照片檔案": NaN, "招牌文字": "松鶴拉麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 83, "編號": 83, "照片名稱": 83, "X座標": 120.64505, "Y座標": 24.18080833, "照片檔案": NaN, "招牌文字": "全家 FamilyMart", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 84, "編號": 84, "照片名稱": 84, "X座標": 120.645125, "Y座標": 24.18064444, "照片檔案": NaN, "招牌文字": "年輕人眼鏡", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 85, "編號": 85, "照片名稱": 85, "X座標": 120.64505, "Y座標": 24.18035, "照片檔案": NaN, "招牌文字": "虎頭蜂零食販賣機", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 86, "編號": 86, "照片名稱": 86, "X座標": 120.6450667, "Y座標": 24.180325, "照片檔案": NaN, "招牌文字": "逢夾客", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 87, "編號": 87, "照片名稱": 87, "X座標": 120.6450667, "Y座標": 24.18031389, "照片檔案": NaN, "招牌文字": "柒息地串炸屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 88, "編號": 88, "照片名稱": 88, "X座標": 120.645125, "Y座標": 24.18022778, "照片檔案": NaN, "招牌文字": "一豕居", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 89, "編號": 89, "照片名稱": 89, "X座標": 120.6451556, "Y座標": 24.18015, "照片檔案": NaN, "招牌文字": "ASA PERFUME", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 90, "編號": 90, "照片名稱": 90, "X座標": 120.6450722, "Y座標": 24.18009444, "照片檔案": NaN, "招牌文字": "東大牛排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 91, "編號": 91, "照片名稱": 91, "X座標": 120.6450806, "Y座標": 24.18005833, "照片檔案": NaN, "招牌文字": "遠傳FET", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 92, "編號": 92, "照片名稱": 92, "X座標": 120.6450278, "Y座標": 24.17984722, "照片檔案": NaN, "招牌文字": "真豪按摩", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 93, "編號": 93, "照片名稱": 93, "X座標": 120.6450722, "Y座標": 24.17978611, "照片檔案": NaN, "招牌文字": "CW手機配件專賣", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 94, "編號": 94, "照片名稱": 94, "X座標": 120.6451194, "Y座標": 24.17961944, "照片檔案": NaN, "招牌文字": "ISPO+", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 95, "編號": 95, "照片名稱": 95, "X座標": 120.64515, "Y座標": 24.17945556, "照片檔案": NaN, "招牌文字": "裕閔牙醫", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 96, "編號": 96, "照片名稱": 96, "X座標": 120.64515, "Y座標": 24.17940278, "照片檔案": NaN, "招牌文字": "ONE BOY", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 97, "編號": 97, "照片名稱": 97, "X座標": 120.64515, "Y座標": 24.17935833, "照片檔案": NaN, "招牌文字": "屈臣氏", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 98, "編號": 98, "照片名稱": 98, "X座標": 120.64515, "Y座標": 24.1789, "照片檔案": NaN, "招牌文字": "光南大批發", "分類代碼": "L11", "類別名稱": "家用家飾", "分級": 2}, {"OBJECTID": 99, "編號": 99, "照片名稱": 99, "X座標": 120.6452417, "Y座標": 24.17888333, "照片檔案": NaN, "招牌文字": "碧根逢甲酒店", "分類代碼": "L16", "類別名稱": "旅館住宿", "分級": 6}, {"OBJECTID": 100, "編號": 100, "照片名稱": 100, "X座標": 120.6452861, "Y座標": 24.17885833, "照片檔案": NaN, "招牌文字": "康是美", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 101, "編號": 101, "照片名稱": 101, "X座標": 120.6455389, "Y座標": 24.17882222, "照片檔案": NaN, "招牌文字": "JINART", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 102, "編號": 102, "照片名稱": 102, "X座標": 120.6458806, "Y座標": 24.17885278, "照片檔案": NaN, "招牌文字": "3C手機配件", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 103, "編號": 103, "照片名稱": 103, "X座標": 120.64595, "Y座標": 24.17885278, "照片檔案": NaN, "招牌文字": "年輕人眼鏡", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 104, "編號": 104, "照片名稱": 104, "X座標": 120.6459972, "Y座標": 24.17889444, "照片檔案": NaN, "招牌文字": "WAWA CATCHER", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 105, "編號": 105, "照片名稱": 105, "X座標": 120.6460278, "Y座標": 24.17891389, "照片檔案": NaN, "招牌文字": "三星", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 106, "編號": 106, "照片名稱": 106, "X座標": 120.6460806, "Y座標": 24.17892778, "照片檔案": NaN, "招牌文字": "友青食堂", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 107, "編號": 107, "照片名稱": 107, "X座標": 120.6461944, "Y座標": 24.17893333, "照片檔案": NaN, "招牌文字": "PHOTOISM", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 108, "編號": 108, "照片名稱": 108, "X座標": 120.6462778, "Y座標": 24.17893611, "照片檔案": NaN, "招牌文字": "MAGEASY", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 109, "編號": 109, "照片名稱": 109, "X座標": 120.6464222, "Y座標": 24.17886667, "照片檔案": NaN, "招牌文字": "萊爾富", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 110, "編號": 110, "照片名稱": 110, "X座標": 120.6466222, "Y座標": 24.17906389, "照片檔案": NaN, "招牌文字": "全家 FamilyMart", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 111, "編號": 111, "照片名稱": 111, "X座標": 120.6465833, "Y座標": 24.17927222, "照片檔案": NaN, "招牌文字": "大逢甲小辣椒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 112, "編號": 112, "照片名稱": 112, "X座標": 120.6465833, "Y座標": 24.17933333, "照片檔案": NaN, "招牌文字": "大學城", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 113, "編號": 113, "照片名稱": 113, "X座標": 120.6466, "Y座標": 24.17950556, "照片檔案": NaN, "招牌文字": "蝦皮店到店", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 114, "編號": 114, "照片名稱": 114, "X座標": 120.6465306, "Y座標": 24.17961944, "照片檔案": NaN, "招牌文字": "白浪春禾", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 115, "編號": 115, "照片名稱": 115, "X座標": 120.6465389, "Y座標": 24.17973056, "照片檔案": NaN, "招牌文字": "亞太影印中心", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 116, "編號": 116, "照片名稱": 116, "X座標": 120.6465694, "Y座標": 24.17980556, "照片檔案": NaN, "招牌文字": "耍廢茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 117, "編號": 117, "照片名稱": 117, "X座標": 120.6465389, "Y座標": 24.17999167, "照片檔案": NaN, "招牌文字": "日糧便當", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 118, "編號": 118, "照片名稱": 118, "X座標": 120.6465139, "Y座標": 24.18008889, "照片檔案": NaN, "招牌文字": "車輪餅手作坊", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 119, "編號": 119, "照片名稱": 119, "X座標": 120.6465222, "Y座標": 24.18008889, "照片檔案": NaN, "招牌文字": "顏太煮奶茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 120, "編號": 120, "照片名稱": 120, "X座標": 120.6465444, "Y座標": 24.18020556, "照片檔案": NaN, "招牌文字": "花月屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 121, "編號": 121, "照片名稱": 121, "X座標": 120.6465444, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "嘉成影印", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 122, "編號": 122, "照片名稱": 122, "X座標": 120.6465444, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "辣訣", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 123, "編號": 123, "照片名稱": 123, "X座標": 120.6465917, "Y座標": 24.18033056, "照片檔案": NaN, "招牌文字": "雞肉本家", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 124, "編號": 124, "照片名稱": 124, "X座標": 120.6465611, "Y座標": 24.18041667, "照片檔案": NaN, "招牌文字": "世鋒晨晨影印店", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 125, "編號": 125, "照片名稱": 125, "X座標": 120.6465444, "Y座標": 24.18050556, "照片檔案": NaN, "招牌文字": "FULU FULU", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 126, "編號": 126, "照片名稱": 126, "X座標": 120.6465306, "Y座標": 24.18076389, "照片檔案": NaN, "招牌文字": "BESSIE KITCHEN", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 127, "編號": 127, "照片名稱": 127, "X座標": 120.6464083, "Y座標": 24.18189167, "照片檔案": NaN, "招牌文字": "龍貓雞排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 128, "編號": 128, "照片名稱": 128, "X座標": 120.6463694, "Y座標": 24.18182778, "照片檔案": NaN, "招牌文字": "恐龍電玩", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 129, "編號": 129, "照片名稱": 129, "X座標": 120.6463611, "Y座標": 24.18171389, "照片檔案": NaN, "招牌文字": "一品豆花", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 130, "編號": 130, "照片名稱": 130, "X座標": 120.6463083, "Y座標": 24.18164444, "照片檔案": NaN, "招牌文字": "元美影印中心", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 131, "編號": 131, "照片名稱": 131, "X座標": 120.6462944, "Y座標": 24.18160556, "照片檔案": NaN, "招牌文字": "夏帕義大利麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 132, "編號": 132, "照片名稱": 132, "X座標": 120.6462944, "Y座標": 24.18157778, "照片檔案": NaN, "招牌文字": "台宏診所", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 133, "編號": 133, "照片名稱": 133, "X座標": 120.6462944, "Y座標": 24.18153611, "照片檔案": NaN, "招牌文字": "一杯紅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 134, "編號": 134, "照片名稱": 134, "X座標": 120.646325, "Y座標": 24.18147222, "照片檔案": NaN, "招牌文字": "燒臘快餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 135, "編號": 135, "照片名稱": 135, "X座標": 120.6463083, "Y座標": 24.18139444, "照片檔案": NaN, "招牌文字": "泰漾泰式簡餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 136, "編號": 136, "照片名稱": 136, "X座標": 120.6463167, "Y座標": 24.18134167, "照片檔案": NaN, "招牌文字": "木瓜牛奶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 137, "編號": 137, "照片名稱": 137, "X座標": 120.6462861, "Y座標": 24.18122222, "照片檔案": NaN, "招牌文字": "甲尚宝", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 138, "編號": 138, "照片名稱": 138, "X座標": 120.6463306, "Y座標": 24.18118611, "照片檔案": NaN, "招牌文字": "烤肉飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 139, "編號": 139, "照片名稱": 139, "X座標": 120.6462944, "Y座標": 24.18112778, "照片檔案": NaN, "招牌文字": "炒泡麵小子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 140, "編號": 140, "照片名稱": 140, "X座標": 120.6463, "Y座標": 24.18110556, "照片檔案": NaN, "招牌文字": "牧羊人", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 141, "編號": 141, "照片名稱": 141, "X座標": 120.6462944, "Y座標": 24.18107778, "照片檔案": NaN, "招牌文字": "50嵐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 142, "編號": 142, "照片名稱": 142, "X座標": 120.6463472, "Y座標": 24.18078333, "照片檔案": NaN, "招牌文字": "拾玖茶屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 143, "編號": 143, "照片名稱": 143, "X座標": 120.6462333, "Y座標": 24.18185833, "照片檔案": NaN, "招牌文字": "豫春園", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 144, "編號": 144, "照片名稱": 144, "X座標": 120.646125, "Y座標": 24.18188333, "照片檔案": NaN, "招牌文字": "豪客自助餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 145, "編號": 145, "照片名稱": 145, "X座標": 120.6460111, "Y座標": 24.18187222, "照片檔案": NaN, "招牌文字": "巧雅10元商店", "分類代碼": "L11", "類別名稱": "家用家飾", "分級": 2}, {"OBJECTID": 146, "編號": 146, "照片名稱": 146, "X座標": 120.6459056, "Y座標": 24.18187222, "照片檔案": NaN, "招牌文字": "國佑牙醫診所", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 147, "編號": 147, "照片名稱": 147, "X座標": 120.6458806, "Y座標": 24.18186667, "照片檔案": NaN, "招牌文字": "丼飯食堂力軒屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 148, "編號": 148, "照片名稱": 148, "X座標": 120.6458278, "Y座標": 24.18184444, "照片檔案": NaN, "招牌文字": "乾拌麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 149, "編號": 149, "照片名稱": 149, "X座標": 120.6458139, "Y座標": 24.18185556, "照片檔案": NaN, "招牌文字": "大吉拉麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 150, "編號": 150, "照片名稱": 150, "X座標": 120.6456972, "Y座標": 24.18186667, "照片檔案": NaN, "招牌文字": "米嵐義大利麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}];
 
-  var state = {
-    raw: [],          // 原始 records
-    byFund: new Map(), // fund_code -> { records:[...], latestDate, source, byDate:Map, dates:[desc] }
-    moves: { held: [], bought: [], sold: [] },
-  };
+    const PALETTE = [
+      "#2563eb", "#d97706", "#059669", "#dc2626", "#7c3aed",
+      "#0891b2", "#db2777", "#65a30d", "#4f46e5", "#ea580c",
+      "#0d9488", "#9333ea"
+    ];
 
-  var els = {
-    ticker: document.getElementById("tickerTrack"),
-    input: document.getElementById("stockInput"),
-    results: document.getElementById("searchResults"),
-    stockGrid: document.getElementById("stockGrid"),
-    browseTitle: document.getElementById("browseTitle"),
-    browseMeta: document.getElementById("browseMeta"),
-    movesMeta: document.getElementById("movesMeta"),
-    mostHeldList: document.getElementById("mostHeldList"),
-    mostBoughtList: document.getElementById("mostBoughtList"),
-    mostSoldList: document.getElementById("mostSoldList"),
-    modalBackdrop: document.getElementById("modalBackdrop"),
-    modalTheadRow: document.getElementById("modalTheadRow"),
-    modalTitle: document.getElementById("modalTitle"),
-    modalMeta: document.getElementById("modalMeta"),
-    modalBody: document.getElementById("modalTableBody"),
-    modalClose: document.getElementById("modalClose"),
-  };
+    let rawRecords = [...EMBEDDED_RECORDS];
+    let resultRecords = [];
+    let hoveredPoint = null;
 
-  function escapeHtml(str){
-    return String(str == null ? "" : str).replace(/[&<>"']/g, function(c){
-      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
-    });
-  }
+    const epsSlider = document.getElementById("epsSlider");
+    const epsVal = document.getElementById("epsVal");
+    const minSamplesSlider = document.getElementById("minSamplesSlider");
+    const minSamplesVal = document.getElementById("minSamplesVal");
+    const csvInput = document.getElementById("csvInput");
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const selectAllBtn = document.getElementById("selectAllBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const canvas = document.getElementById("scatterCanvas");
+    const ctx = canvas.getContext("2d");
+    const tooltip = document.getElementById("tooltip");
 
-  function toCodeString(v){
-    // 不同來源的股票代碼有時是數字型別、有時是字串型別；
-    // 統一轉成字串，否則同一支股票會因型別不同被當成兩個不同的 Map key，
-    // 且數字型別呼叫 .localeCompare 會直接報錯。
-    if (v == null || v === "") return "";
-    return String(v).trim();
-  }
-
-  function norm(rec){
-    // normalized 欄位優先；找不到就從 holding_json 原始欄位盡量補
-    var n = rec.normalized || {};
-    var raw = rec.holding_json || {};
-    return {
-      stockCode: toCodeString(n.stock_code || rec.stock_code || ""),
-      stockName: n.stock_name || raw.stocName || raw["股票名稱"] || raw.DetailName || "",
-      shares: n.shares || raw.share || raw["股數"] || raw.Share || "",
-      weightRaw: n.weight_pct || raw.weight || raw["權重(%)"] || raw.NavRate || raw.weightRound || null,
-    };
-  }
-
-  // collector_name（程式內部代號）→ 中文公司名，作為 data.json 裡 company_name
-  // 尚未補齊或還沒重新匯出時的前端備援對照表
-  var COMPANY_NAMES = {
-    abfunds: "聯博投信",
-    allianz: "安聯投信",
-    capital: "群益投信",
-    fhtrust: "復華投信",
-    fsitc: "第一金投信",
-    kgifund: "凱基投信",
-    megafunds: "兆豐投信",
-    jpmorgan: "摩根投信",
-    nomura: "野村投信",
-    ezmoney: "統一投信",
-    yuanta: "元大投信",
-  };
-
-  // 優先用資料庫回傳的 company_name；沒有就查前端對照表；都沒有才退回英文代號
-  function companyLabel(rec){
-    return (rec && rec.company_name) || COMPANY_NAMES[rec && rec.collector_name] || (rec && rec.collector_name) || "—";
-  }
-
-  function weightToNumber(w){
-    if (w == null) return null;
-    if (typeof w === "number") return w;
-    var s = String(w).replace("%", "").trim();
-    var num = parseFloat(s);
-    return isNaN(num) ? null : num;
-  }
-
-  function parseShares(v){
-    if (v == null || v === "") return null;
-    if (typeof v === "number") return v;
-    var num = parseFloat(String(v).replace(/,/g, "").trim());
-    return isNaN(num) ? null : num;
-  }
-
-  // 不同來源的日期格式（YYYY-MM-DD 或 YYYY/MM/DD）統一成可比較字串
-  function normDate(d){
-    return String(d || "").replace(/\//g, "-");
-  }
-
-  function buildIndex(records){
-    state.raw = records;
-    state.byFund = new Map();
-    records.forEach(function(rec){
-      var fc = toCodeString(rec.fund_code) || "unknown";
-      if (!state.byFund.has(fc)){
-        state.byFund.set(fc, { records: [], latestDate: null, source: companyLabel(rec), byDate: new Map() });
-      }
-      var bucket = state.byFund.get(fc);
-      bucket.records.push(rec);
-      if (rec.data_date && (!bucket.latestDate || String(rec.data_date) > String(bucket.latestDate))){
-        bucket.latestDate = rec.data_date;
-      }
-      var dateKey = rec.data_date || "未知日期";
-      if (!bucket.byDate.has(dateKey)) bucket.byDate.set(dateKey, []);
-      bucket.byDate.get(dateKey).push(rec);
-    });
-
-    // 每個基金依日期新到舊排序，供 sparkline 與買賣比較使用
-    state.byFund.forEach(function(bucket){
-      bucket.dates = Array.from(bucket.byDate.keys()).sort(function(a, b){
-        return normDate(b).localeCompare(normDate(a));
-      });
-    });
-  }
-
-  function buildMoves(){
-    var heldCount = new Map();   // stockCode -> { count, name }
-    var boughtCount = new Map(); // stockCode -> { count, name }
-    var soldCount = new Map();   // stockCode -> { count, name }
-
-    function bump(map, code, name){
-      var entry = map.get(code) || { count: 0, name: name };
-      entry.count += 1;
-      if (!entry.name && name) entry.name = name;
-      map.set(code, entry);
-    }
-
-    state.byFund.forEach(function(bucket){
-      if (!bucket.dates.length) return;
-
-      // 最新一天：計入「最多基金持有」
-      var latestRecords = bucket.byDate.get(bucket.dates[0]) || [];
-      var seenInFund = new Set();
-      latestRecords.forEach(function(rec){
-        var n = norm(rec);
-        if (!n.stockCode || seenInFund.has(n.stockCode)) return;
-        seenInFund.add(n.stockCode);
-        bump(heldCount, n.stockCode, n.stockName);
-      });
-
-      // 需要至少兩天資料才能比較買賣
-      if (bucket.dates.length < 2) return;
-      var prevRecords = bucket.byDate.get(bucket.dates[1]) || [];
-
-      var latestShares = new Map();
-      latestRecords.forEach(function(rec){
-        var n = norm(rec);
-        if (!n.stockCode) return;
-        latestShares.set(n.stockCode, { shares: parseShares(n.shares), name: n.stockName });
-      });
-      var prevShares = new Map();
-      prevRecords.forEach(function(rec){
-        var n = norm(rec);
-        if (!n.stockCode) return;
-        prevShares.set(n.stockCode, { shares: parseShares(n.shares), name: n.stockName });
-      });
-
-      var allCodes = new Set([].concat(Array.from(latestShares.keys()), Array.from(prevShares.keys())));
-      allCodes.forEach(function(code){
-        var latest = latestShares.get(code);
-        var prev = prevShares.get(code);
-        var latestVal = latest && latest.shares != null ? latest.shares : 0;
-        var prevVal = prev && prev.shares != null ? prev.shares : 0;
-        var name = (latest && latest.name) || (prev && prev.name) || "";
-        if (latestVal > prevVal){
-          bump(boughtCount, code, name);
-        } else if (latestVal < prevVal){
-          bump(soldCount, code, name);
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const splitLine = (line) => {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === "," && !inQuotes) {
+            out.push(cur);
+            cur = "";
+          } else {
+            cur += ch;
+          }
         }
-      });
-    });
+        out.push(cur);
+        return out;
+      };
 
-    function toRankedArray(map, limit){
-      return Array.from(map.entries())
-        .map(function(entry){ return { code: entry[0], name: entry[1].name, count: entry[1].count }; })
-        .sort(function(a, b){ return b.count - a.count; })
-        .slice(0, limit);
+      const headers = splitLine(lines[0]).map(h => h.replace(/^\uFEFF/, "").trim());
+      return lines.slice(1).map(line => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => {
+          const raw = vals[idx] !== undefined ? vals[idx].trim() : "";
+          if (raw === "") {
+            obj[h] = null;
+          } else if (["X座標", "Y座標", "分級", "編號", "照片名稱", "OBJECTID"].includes(h)) {
+            const num = Number(raw);
+            obj[h] = Number.isNaN(num) ? raw : num;
+          } else {
+            obj[h] = raw;
+          }
+        });
+        return obj;
+      });
     }
 
-    state.moves = {
-      held: toRankedArray(heldCount, 10),
-      bought: toRankedArray(boughtCount, 10),
-      sold: toRankedArray(soldCount, 10),
-    };
-  }
+    function runTieredDBSCAN(records, epsMeters, minSamples) {
+      const valid = records.filter(r =>
+        typeof r["X座標"] === "number" && !Number.isNaN(r["X座標"]) &&
+        typeof r["Y座標"] === "number" && !Number.isNaN(r["Y座標"]) &&
+        typeof r["分級"] === "number" && !Number.isNaN(r["分級"])
+      );
+      if (valid.length === 0) return [];
 
-  function renderTicker(){
-    var sample = state.raw.slice(0, 10);
-    if (!sample.length){ return; }
-    var pieces = sample.map(function(rec){
-      var n = norm(rec);
-      var w = weightToNumber(n.weightRaw);
-      var cls = (w != null && w > 0) ? "up" : "";
-      return '<span class="' + cls + '"><b>' + escapeHtml(n.stockCode) + '</b> ' + escapeHtml(n.stockName) +
-             (w != null ? ' ' + w.toFixed(2) + '%' : '') + '</span>';
-    });
-    // 重複兩次讓跑馬燈循環時無縫接軌
-    els.ticker.innerHTML = pieces.join("") + pieces.join("");
-  }
+      let minX = Infinity, minY = Infinity, sumY = 0;
+      for (const r of valid) {
+        if (r["X座標"] < minX) minX = r["X座標"];
+        if (r["Y座標"] < minY) minY = r["Y座標"];
+        sumY += r["Y座標"];
+      }
+      const latMean = sumY / valid.length;
+      const mPerDegLat = 111320.0;
+      const mPerDegLon = 111320.0 * Math.cos((latMean * Math.PI) / 180.0);
 
-  function renderMoves(){
-    var fundsWithTwoDays = 0;
-    state.byFund.forEach(function(bucket){ if (bucket.dates.length >= 2) fundsWithTwoDays += 1; });
-    els.movesMeta.textContent = fundsWithTwoDays + " 檔基金有足夠天數可比較買賣（其餘僅單日快照，只計入「最多基金持有」）";
+      const pts = valid.map((r, idx) => ({
+        origIdx: idx,
+        tier: Number(r["分級"]),
+        xm: (r["X座標"] - minX) * mPerDegLon,
+        ym: (r["Y座標"] - minY) * mPerDegLat
+      }));
 
-    function renderList(el, items, emptyText){
-      if (!items.length){
-        el.innerHTML = '<li class="empty-msg" style="border:none;">' + escapeHtml(emptyText) + '</li>';
+      const locked = new Array(pts.length).fill(null);
+      let nextClusterId = 0;
+      const tiers = Array.from(new Set(pts.map(p => p.tier))).sort((a, b) => a - b);
+
+      for (const tier of tiers) {
+        const subIndices = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].tier <= tier) subIndices.push(i);
+        }
+        const n = subIndices.length;
+        const adj = Array.from({ length: n }, () => []);
+        const epsSq = epsMeters * epsMeters;
+
+        for (let a = 0; a < n; a++) {
+          const pa = pts[subIndices[a]];
+          for (let b = a; b < n; b++) {
+            const pb = pts[subIndices[b]];
+            const dx = pa.xm - pb.xm;
+            const dy = pa.ym - pb.ym;
+            if (dx * dx + dy * dy <= epsSq) {
+              adj[a].push(b);
+              if (a !== b) adj[b].push(a);
+            }
+          }
+        }
+
+        const isCore = adj.map(nbrs => nbrs.length >= minSamples);
+        const rawLabels = new Array(n).fill(-1);
+        let localCid = 0;
+
+        for (let a = 0; a < n; a++) {
+          if (rawLabels[a] !== -1 || !isCore[a]) continue;
+          rawLabels[a] = localCid;
+          const stack = [...adj[a]];
+          while (stack.length > 0) {
+            const cur = stack.pop();
+            if (rawLabels[cur] === -1) {
+              rawLabels[cur] = localCid;
+              if (isCore[cur]) {
+                for (const nb of adj[cur]) {
+                  if (rawLabels[nb] === -1) stack.push(nb);
+                }
+              }
+            }
+          }
+          localCid++;
+        }
+
+        const newMap = new Map();
+        for (let k = 0; k < n; k++) {
+          const globalIdx = subIndices[k];
+          const rl = rawLabels[k];
+          if (locked[globalIdx] !== null && locked[globalIdx] >= 0) {
+            continue;
+          }
+          if (rl === -1) {
+            locked[globalIdx] = -1;
+          } else {
+            if (!newMap.has(rl)) {
+              newMap.set(rl, nextClusterId++);
+            }
+            locked[globalIdx] = newMap.get(rl);
+          }
+        }
+      }
+
+      return valid.map((r, idx) => ({
+        ...r,
+        DBSCAN群組: locked[idx]
+      }));
+    }
+
+    function renderSummary(rows) {
+      const wrap = document.getElementById("summaryWrap");
+      const clusterNote = document.getElementById("clusterCountNote");
+      if (!rows.length) {
+        wrap.innerHTML = "<div style='padding:12px;'>無資料</div>";
         return;
       }
-      el.innerHTML = items.map(function(item){
-        return "<li>" +
-          '<span class="moves-item-body">' +
-            '<span class="moves-item-code">' + escapeHtml(item.code) + '</span>' +
-            '<span class="moves-item-name">' + escapeHtml(item.name || "—") + '</span>' +
-          '</span>' +
-          '<span class="moves-count-pill">' + item.count + ' 檔基金</span>' +
-        "</li>";
-      }).join("");
-    }
 
-    renderList(els.mostHeldList, state.moves.held, "尚無資料");
-    renderList(els.mostBoughtList, state.moves.bought, "近期無足夠天數可比較");
-    renderList(els.mostSoldList, state.moves.sold, "近期無足夠天數可比較");
-  }
+      const tiers = Array.from(new Set(rows.map(r => r["分級"]))).sort((a, b) => a - b);
+      const clusters = Array.from(new Set(rows.map(r => r["DBSCAN群組"]))).sort((a, b) => a - b);
+      const nonNoiseCount = clusters.filter(c => c >= 0).length;
+      const noiseCount = rows.filter(r => r["DBSCAN群組"] === -1).length;
+      clusterNote.textContent = `有效群組：${nonNoiseCount} 個｜雜訊點：${noiseCount} 筆`;
 
-  // 為單一基金畫出持股檔數的小折線圖（sparkline）
-  function buildSparklineSvg(points){
-    var width = 220, height = 26, padX = 3, padY = 4;
-    if (!points.length){
-      return '<svg viewBox="0 0 ' + width + ' ' + height + '"></svg>';
-    }
-    if (points.length === 1){
-      var cy = height / 2;
-      return '<svg viewBox="0 0 ' + width + ' ' + height + '">' +
-        '<circle cx="' + (width/2) + '" cy="' + cy + '" r="2.5" fill="var(--teal)"><title>' +
-        escapeHtml(points[0].date) + '：' + points[0].value + ' 檔</title></circle></svg>';
-    }
-    var values = points.map(function(p){ return p.value; });
-    var min = Math.min.apply(null, values);
-    var max = Math.max.apply(null, values);
-    var range = (max - min) || 1;
-    var stepX = (width - padX * 2) / (points.length - 1);
-
-    var coords = points.map(function(p, i){
-      var x = padX + stepX * i;
-      var y = height - padY - ((p.value - min) / range) * (height - padY * 2);
-      return { x: x, y: y, p: p };
-    });
-
-    var pathD = coords.map(function(c, i){ return (i === 0 ? "M" : "L") + c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
-    var lastPoint = coords[coords.length - 1];
-    var firstVal = values[0], lastVal = values[values.length - 1];
-    var trendColor = lastVal > firstVal ? "var(--red)" : (lastVal < firstVal ? "var(--green)" : "var(--teal)");
-
-    var circles = coords.map(function(c){
-      return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="1.6" fill="' + trendColor + '">' +
-        '<title>' + escapeHtml(c.p.date) + '：' + c.p.value + ' 檔</title></circle>';
-    }).join("");
-
-    return '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none">' +
-      '<path d="' + pathD + '" fill="none" stroke="' + trendColor + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />' +
-      circles +
-      '</svg>';
-  }
-
-  // 以股票為主軸，彙整「目前被哪些基金持有」與「每天被幾檔基金持有」
-  function buildStockIndex(){
-    state.byStock = new Map(); // stockCode -> { name, fundsLatest:Map(fundCode->{rec,weight,shares}), byDate:Map(date->Set(fundCode)) }
-
-    function ensure(code, name){
-      if (!state.byStock.has(code)){
-        state.byStock.set(code, { name: name || "", fundsLatest: new Map(), byDate: new Map() });
-      }
-      var entry = state.byStock.get(code);
-      if (!entry.name && name) entry.name = name;
-      return entry;
-    }
-
-    // 目前持有：只取每檔基金「自己最新一天」的持股，避免把歷史資料誤算成現況
-    state.byFund.forEach(function(bucket, fundCode){
-      if (!bucket.dates.length) return;
-      var latestRecords = bucket.byDate.get(bucket.dates[0]) || [];
-      var seen = new Set();
-      latestRecords.forEach(function(rec){
-        var n = norm(rec);
-        if (!n.stockCode || seen.has(n.stockCode)) return;
-        seen.add(n.stockCode);
-        var entry = ensure(n.stockCode, n.stockName);
-        entry.fundsLatest.set(fundCode, { rec: rec, weight: weightToNumber(n.weightRaw), shares: n.shares });
+      const counts = {};
+      tiers.forEach(t => {
+        counts[t] = {};
+        clusters.forEach(c => (counts[t][c] = 0));
       });
-    });
+      rows.forEach(r => {
+        counts[r["分級"]][r["DBSCAN群組"]] += 1;
+      });
 
-    // 趨勢：直接從原始資料，統計每個日期各有幾檔基金持有該股票
-    state.raw.forEach(function(rec){
-      var n = norm(rec);
-      if (!n.stockCode || !rec.data_date) return;
-      var entry = ensure(n.stockCode, n.stockName);
-      var d = normDate(rec.data_date);
-      if (!entry.byDate.has(d)) entry.byDate.set(d, new Set());
-      entry.byDate.get(d).add(rec.fund_code);
-    });
-  }
+      let html = "<table><thead><tr><th>分級</th>";
+      clusters.forEach(c => {
+        html += `<th>${c === -1 ? "雜訊 (-1)" : "群組 " + c}</th>`;
+      });
+      html += "<th>合計</th></tr></thead><tbody>";
 
-  function stockSparklinePoints(entry){
-    var dates = Array.from(entry.byDate.keys()).sort(function(a, b){ return String(a).localeCompare(String(b)); });
-    return dates.map(function(d){ return { date: d, value: entry.byDate.get(d).size }; });
-  }
+      const colTotals = {};
+      clusters.forEach(c => (colTotals[c] = 0));
 
-  // 動態切換 modal 表頭欄位（股票模式 vs 基金模式，欄位不同）
-  function setModalHeaders(cols){
-    els.modalTheadRow.innerHTML = cols.map(function(c){
-      return '<th' + (c.num ? ' class="num"' : '') + '>' + escapeHtml(c.label) + '</th>';
-    }).join("");
-  }
-
-  function renderStockGrid(){
-    var codes = Array.from(state.byStock.keys());
-    // 依「目前被幾檔基金持有」由多到少排序，最受歡迎的股票排最前面
-    codes.sort(function(a, b){
-      var diff = state.byStock.get(b).fundsLatest.size - state.byStock.get(a).fundsLatest.size;
-      return diff !== 0 ? diff : String(a).localeCompare(String(b));
-    });
-    if (!codes.length){
-      els.stockGrid.innerHTML = '<p class="empty-msg">目前沒有資料。</p>';
-      return;
-    }
-    els.stockGrid.innerHTML = codes.map(function(code){
-      var entry = state.byStock.get(code);
-      var points = stockSparklinePoints(entry);
-      var sparkLabel = points.length >= 2
-        ? "近 " + points.length + " 個交易日持有基金數"
-        : "僅單日快照，無趨勢可畫";
-      return '<button class="fund-card" data-stock="' + escapeHtml(code) + '">' +
-             '<span class="code">' + escapeHtml(code) + '</span>' +
-             '<span class="source">' + escapeHtml(entry.name || "—") + '</span>' +
-             '<span class="count">' + entry.fundsLatest.size + ' 檔基金持有</span>' +
-             '<span class="spark">' + buildSparklineSvg(points) + '</span>' +
-             '<span class="spark-label">' + escapeHtml(sparkLabel) + '</span>' +
-             '</button>';
-    }).join("");
-
-    els.stockGrid.querySelectorAll(".fund-card").forEach(function(btn){
-      btn.addEventListener("click", function(){ openStockModal(btn.getAttribute("data-stock")); });
-    });
-  }
-
-  function openStockModal(stockCode){
-    var entry = state.byStock.get(stockCode);
-    if (!entry) return;
-
-    els.modalTitle.textContent = stockCode + (entry.name ? "　" + entry.name : "");
-    els.modalMeta.textContent = entry.fundsLatest.size + " 檔基金持有（依各基金最新一天資料）";
-    setModalHeaders([{ label: "基金代號" }, { label: "來源" }, { label: "股數", num: true }, { label: "權重", num: true }]);
-
-    var rows = Array.from(entry.fundsLatest.entries()).map(function(pair){
-      var fundCode = pair[0], info = pair[1];
-      return { fundCode: fundCode, company: companyLabel(info.rec), shares: info.shares, weight: info.weight };
-    }).sort(function(a, b){
-      if (a.weight == null && b.weight == null) return 0;
-      if (a.weight == null) return 1;
-      if (b.weight == null) return -1;
-      return b.weight - a.weight;
-    });
-
-    els.modalBody.innerHTML = rows.map(function(r){
-      return "<tr>" +
-        '<td>' + escapeHtml(r.fundCode) + '</td>' +
-        '<td class="name">' + escapeHtml(r.company) + '</td>' +
-        '<td class="num">' + escapeHtml(r.shares) + '</td>' +
-        '<td class="num">' + (r.weight != null ? r.weight.toFixed(2) + '%' : '—') + '</td>' +
-        "</tr>";
-    }).join("");
-
-    els.modalBackdrop.classList.add("open");
-  }
-
-  function updateBrowseMeta(){
-    els.browseMeta.textContent = state.byStock.size + " 檔股票 · " + state.raw.length + " 筆持股紀錄";
-  }
-
-  els.modalClose.addEventListener("click", function(){ els.modalBackdrop.classList.remove("open"); });
-  els.modalBackdrop.addEventListener("click", function(e){
-    if (e.target === els.modalBackdrop) els.modalBackdrop.classList.remove("open");
-  });
-  document.addEventListener("keydown", function(e){
-    if (e.key === "Escape") els.modalBackdrop.classList.remove("open");
-  });
-
-  function runSearch(query){
-    query = (query || "").trim().toUpperCase();
-    if (!query){
-      els.results.innerHTML = "";
-      return;
-    }
-    var matches = state.raw.filter(function(rec){
-      var n = norm(rec);
-      return String(n.stockCode).toUpperCase().indexOf(query) !== -1;
-    });
-
-    if (!matches.length){
-      els.results.innerHTML = '<p class="empty-msg">找不到符合「' + escapeHtml(query) + '」的股票代碼。</p>';
-      return;
-    }
-
-    // 依基金分組，同一基金同一股票只取最新一筆
-    var byFund = new Map();
-    matches.forEach(function(rec){
-      var key = rec.fund_code + "|" + (rec.stock_code || norm(rec).stockCode);
-      var existing = byFund.get(key);
-      if (!existing || String(rec.data_date) > String(existing.data_date)){
-        byFund.set(key, rec);
-      }
-    });
-
-    var list = Array.from(byFund.values()).map(function(rec){
-      var n = norm(rec);
-      return { rec: rec, n: n, w: weightToNumber(n.weightRaw) };
-    }).sort(function(a, b){
-      if (a.w == null && b.w == null) return 0;
-      if (a.w == null) return 1;
-      if (b.w == null) return -1;
-      return b.w - a.w;
-    });
-
-    var maxW = list.reduce(function(m, item){ return item.w != null && item.w > m ? item.w : m; }, 0.0001);
-
-    els.results.innerHTML = list.map(function(item){
-      var pct = item.w != null ? Math.max(4, (item.w / maxW) * 100) : 0;
-      return '<div class="result-card">' +
-        '<div>' +
-          '<span class="fund-id">' + escapeHtml(item.rec.fund_code) + ' · ' + escapeHtml(companyLabel(item.rec)) + '</span>' +
-          '<span class="fund-name">' + escapeHtml(item.n.stockName || item.n.stockCode) + '</span>' +
-        '</div>' +
-        '<div class="weight-bar-wrap">' +
-          '<div class="weight-num">' + (item.w != null ? item.w.toFixed(2) + '%' : '—') + '</div>' +
-          '<div class="weight-bar-track"><div class="weight-bar-fill" style="width:' + pct + '%"></div></div>' +
-        '</div>' +
-      '</div>';
-    }).join("");
-  }
-
-  els.input.addEventListener("input", function(){ runSearch(els.input.value); });
-  document.querySelectorAll(".search-hint button").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var code = btn.getAttribute("data-code");
-      els.input.value = code;
-      runSearch(code);
-      els.input.focus();
-    });
-  });
-
-  function loadData(){
-    fetch(DATA_URL, { cache: "no-store" })
-      .then(function(res){
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function(records){
-        buildIndex(Array.isArray(records) ? records : []);
-        buildMoves();
-        renderTicker();
-        renderMoves();
-        buildStockIndex();
-        renderStockGrid();
-        updateBrowseMeta();
-      })
-      .catch(function(err){
-        els.stockGrid.innerHTML = '<p class="error-msg">資料讀取失敗：' + escapeHtml(err.message) +
-          '。請確認 data.json 是否已推送到 GitHub main 分支。</p>';
-        els.ticker.innerHTML = '<span>資料暫時無法載入</span>';
-        els.movesMeta.textContent = "—";
-        [els.mostHeldList, els.mostBoughtList, els.mostSoldList].forEach(function(el){
-          el.innerHTML = '<li class="empty-msg" style="border:none;">資料讀取失敗</li>';
+      tiers.forEach(t => {
+        let rowSum = 0;
+        html += `<tr><td><strong>${t}</strong></td>`;
+        clusters.forEach(c => {
+          const v = counts[t][c];
+          rowSum += v;
+          colTotals[c] += v;
+          html += `<td>${v || ""}</td>`;
         });
+        html += `<td><strong>${rowSum}</strong></td></tr>`;
       });
-  }
 
-  loadData();
-})();
-</script>
+      html += "<tr><td><strong>合計</strong></td>";
+      clusters.forEach(c => {
+        html += `<td><strong>${colTotals[c]}</strong></td>`;
+      });
+      html += `<td><strong>${rows.length}</strong></td></tr></tbody></table>`;
 
+      wrap.innerHTML = html;
+    }
+
+    function renderDetail(rows) {
+      const wrap = document.getElementById("detailWrap");
+      const rowNote = document.getElementById("rowCountNote");
+      rowNote.textContent = `共 ${rows.length} 筆`;
+
+      const cols = ["編號", "招牌文字", "類別名稱", "分級", "X座標", "Y座標", "DBSCAN群組"];
+      let html = "<table><thead><tr>";
+      cols.forEach(c => {
+        html += `<th class="${c === "招牌文字" ? "left" : ""}">${c}</th>`;
+      });
+      html += "</tr></thead><tbody>";
+
+      rows.forEach(r => {
+        html += "<tr>";
+        cols.forEach(c => {
+          let val = r[c] ?? "";
+          if ((c === "X座標" || c === "Y座標") && typeof r[c] === "number") {
+            val = r[c].toFixed(5);
+          }
+          html += `<td class="${c === "招牌文字" ? "left" : ""}">${val}</td>`;
+        });
+        html += "</tr>";
+      });
+
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+    }
+
+    function getVisibleTiers() {
+      return Array.from(document.querySelectorAll(".tier-cb"))
+        .filter(cb => cb.checked)
+        .map(cb => Number(cb.value));
+    }
+
+    function syncCanvasResolution() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, Math.floor(rect.width * dpr));
+      const h = Math.max(260, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w, h, dpr };
+    }
+
+    let drawnPoints = [];
+
+    function renderScatter() {
+      const { w, h, dpr } = syncCanvasResolution();
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const cw = w / dpr;
+      const ch = h / dpr;
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const visibleTiers = getVisibleTiers();
+      const plotRows = resultRecords.filter(r => visibleTiers.includes(Number(r["分級"])));
+
+      const pad = { top: 24, right: 24, bottom: 44, left: 68 };
+      const plotW = Math.max(60, cw - pad.left - pad.right);
+      const plotH = Math.max(60, ch - pad.top - pad.bottom);
+
+      // 網格與軸線
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.left + (plotW * i) / 4;
+        const gy = pad.top + (plotH * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(gx, pad.top);
+        ctx.lineTo(gx, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pad.left, gy);
+        ctx.lineTo(pad.left + plotW, gy);
+        ctx.stroke();
+      }
+
+      if (!plotRows.length) {
+        ctx.fillStyle = "#6b7280";
+        ctx.font = "14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("目前未勾選任何分級或無可繪製資料", cw / 2, ch / 2);
+        drawnPoints = [];
+        ctx.restore();
+        return;
+      }
+
+      let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+      for (const r of resultRecords) {
+        if (r["X座標"] < xMin) xMin = r["X座標"];
+        if (r["X座標"] > xMax) xMax = r["X座標"];
+        if (r["Y座標"] < yMin) yMin = r["Y座標"];
+        if (r["Y座標"] > yMax) yMax = r["Y座標"];
+      }
+      const xSpan = (xMax - xMin) || 1e-5;
+      const ySpan = (yMax - yMin) || 1e-5;
+
+      // 刻度文字
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 4; i++) {
+        const xv = xMin + (xSpan * i) / 4;
+        const gx = pad.left + (plotW * i) / 4;
+        ctx.fillText(xv.toFixed(4), gx, pad.top + plotH + 18);
+      }
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const yv = yMin + (ySpan * i) / 4;
+        const gy = pad.top + plotH - (plotH * i) / 4;
+        ctx.fillText(yv.toFixed(4), pad.left - 8, gy + 4);
+      }
+
+      // 固定群組色票
+      const allClusters = Array.from(new Set(resultRecords.map(r => r["DBSCAN群組"]))).sort((a, b) => a - b);
+      const colorMap = new Map();
+      let cIdx = 0;
+      allClusters.forEach(c => {
+        if (c >= 0) {
+          colorMap.set(c, PALETTE[cIdx % PALETTE.length]);
+          cIdx++;
+        }
+      });
+
+      drawnPoints = [];
+      for (const r of plotRows) {
+        const px = pad.left + ((r["X座標"] - xMin) / xSpan) * plotW;
+        const py = pad.top + plotH - ((r["Y座標"] - yMin) / ySpan) * plotH;
+        const cid = r["DBSCAN群組"];
+        drawnPoints.push({ px, py, row: r });
+
+        if (cid === -1) {
+          ctx.strokeStyle = "#6b7280";
+          ctx.lineWidth = 1.6;
+          const s = 4;
+          ctx.beginPath();
+          ctx.moveTo(px - s, py - s);
+          ctx.lineTo(px + s, py + s);
+          ctx.moveTo(px + s, py - s);
+          ctx.lineTo(px - s, py + s);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = colorMap.get(cid) || "#2563eb";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      if (hoveredPoint) {
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hoveredPoint.px, hoveredPoint.py, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function updateAll() {
+      const eps = Number(epsSlider.value);
+      const minSamples = Number(minSamplesSlider.value);
+      epsVal.textContent = `${eps.toFixed(1)} m`;
+      minSamplesVal.textContent = String(minSamples);
+
+      resultRecords = runTieredDBSCAN(rawRecords, eps, minSamples);
+      renderSummary(resultRecords);
+      renderDetail(resultRecords);
+      renderScatter();
+    }
+
+    function exportCSV() {
+      if (!resultRecords.length) {
+        alert("目前沒有可匯出的分類成果。");
+        return;
+      }
+      const headers = Array.from(new Set(resultRecords.flatMap(r => Object.keys(r))));
+      const escapeCell = (v) => {
+        if (v === null || v === undefined) return "";
+        const s = String(v);
+        if (s.includes('"') || s.includes(",") || s.includes("\n")) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+      const csvLines = [
+        headers.map(escapeCell).join(","),
+        ...resultRecords.map(r => headers.map(h => escapeCell(r[h])).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "DBSCAN分類成果.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    epsSlider.addEventListener("input", () => {
+      epsVal.textContent = `${Number(epsSlider.value).toFixed(1)} m`;
+    });
+    epsSlider.addEventListener("change", updateAll);
+
+    minSamplesSlider.addEventListener("input", () => {
+      minSamplesVal.textContent = String(minSamplesSlider.value);
+    });
+    minSamplesSlider.addEventListener("change", updateAll);
+
+    runBtn.addEventListener("click", updateAll);
+    exportBtn.addEventListener("click", exportCSV);
+
+    document.querySelectorAll(".tier-cb").forEach(cb => {
+      cb.addEventListener("change", renderScatter);
+    });
+    selectAllBtn.addEventListener("click", () => {
+      document.querySelectorAll(".tier-cb").forEach(cb => (cb.checked = true));
+      renderScatter();
+    });
+    clearAllBtn.addEventListener("click", () => {
+      document.querySelectorAll(".tier-cb").forEach(cb => (cb.checked = false));
+      renderScatter();
+    });
+
+    csvInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const parsed = parseCSV(String(ev.target?.result || ""));
+        if (!parsed.length || !("X座標" in parsed[0]) || !("Y座標" in parsed[0]) || !("分級" in parsed[0])) {
+          alert("CSV 需包含 X座標、Y座標、分級 欄位。");
+          return;
+        }
+        rawRecords = parsed;
+        document.getElementById("dataBadge").textContent = `已載入：${file.name}（${parsed.length} 筆）`;
+        updateAll();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let found = null;
+      let bestDist = 10;
+      for (const p of drawnPoints) {
+        const d = Math.hypot(p.px - mx, p.py - my);
+        if (d <= bestDist) {
+          bestDist = d;
+          found = p;
+        }
+      }
+      if (found !== hoveredPoint) {
+        hoveredPoint = found;
+        renderScatter();
+      }
+      if (found) {
+        const r = found.row;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${e.clientX + 14}px`;
+        tooltip.style.top = `${e.clientY + 14}px`;
+        tooltip.innerHTML =
+          `<strong>${r["招牌文字"] ?? "(無招牌文字)"}</strong><br/>` +
+          `分級：${r["分級"]}｜群組：${r["DBSCAN群組"] === -1 ? "雜訊 (-1)" : r["DBSCAN群組"]}<br/>` +
+          `類別：${r["類別名稱"] ?? "-"}<br/>` +
+          `座標：(${Number(r["X座標"]).toFixed(5)}, ${Number(r["Y座標"]).toFixed(5)})`;
+      } else {
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoveredPoint = null;
+      tooltip.style.display = "none";
+      renderScatter();
+    });
+
+    window.addEventListener("resize", renderScatter);
+
+    updateAll();
+  </script>
 </body>
 </html>
