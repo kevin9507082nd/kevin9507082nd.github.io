@@ -285,7 +285,7 @@
     </div>
 
     <div class="main-grid">
-      <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; flex-direction: row; gap: 14px;">
         <div class="panel">
           <div class="section-title">
             <span>各分級與群組分布摘要（-1 為雜訊）</span>
@@ -354,10 +354,519 @@
 
   <div class="tooltip" id="tooltip"></div>
 
-  <script>
-    const EMBEDDED_RECORDS = [{"OBJECTID": 1, "編號": 1, "照片名稱": 1, "X座標": 120.64569, "Y座標": 24.17856, "照片檔案": NaN, "招牌文字": "OMG玩番", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 2, "編號": 2, "照片名稱": 2, "X座標": 120.64574, "Y座標": 24.17855, "照片檔案": NaN, "招牌文字": "金桑 綠豆沙牛奶專門店", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}];
-    const DEFAULT_BOUNDS = {"xMin": 120.6448972, "xMax": 120.6466222, "yMin": 24.17532, "yMax": 24.18190556};
-    // 請直接使用上方匯出的 dbscan_tiered_viewer.html 檔（已內建完整 150 筆資料與底圖 Data URI）
+<script>
+    const EMBEDDED_RECORDS = [{"OBJECTID": 1, "編號": 1, "照片名稱": 1, "X座標": 120.64569, "Y座標": 24.17856, "照片檔案": NaN, "招牌文字": "OMG玩番", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 2, "編號": 2, "照片名稱": 2, "X座標": 120.64574, "Y座標": 24.17855, "照片檔案": NaN, "招牌文字": "金桑 綠豆沙牛奶專門店", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 3, "編號": 3, "照片名稱": 3, "X座標": 120.64572, "Y座標": 24.17836, "照片檔案": NaN, "招牌文字": "Antidote", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 4, "編號": 4, "照片名稱": 4, "X座標": 120.64573, "Y座標": 24.17806, "照片檔案": NaN, "招牌文字": "奇勒格格屋", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 5, "編號": 5, "照片名稱": 5, "X座標": 120.64571, "Y座標": 24.17792, "照片檔案": NaN, "招牌文字": "大大冰品", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 6, "編號": 6, "照片名稱": 6, "X座標": 120.64527, "Y座標": 24.17792, "照片檔案": NaN, "招牌文字": "刁民酸菜魚", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 7, "編號": 7, "照片名稱": 7, "X座標": 120.64522, "Y座標": 24.17785, "照片檔案": NaN, "招牌文字": "桃鮮子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 8, "編號": 8, "照片名稱": 8, "X座標": 120.64516, "Y座標": 24.17785, "照片檔案": NaN, "招牌文字": "OMA", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 9, "編號": 9, "照片名稱": 9, "X座標": 120.64516, "Y座標": 24.1778, "照片檔案": NaN, "招牌文字": "ROSHP", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 10, "編號": 10, "照片名稱": 10, "X座標": 120.64512, "Y座標": 24.17771, "照片檔案": NaN, "招牌文字": "台運動彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 11, "編號": 11, "照片名稱": 11, "X座標": 120.64518, "Y座標": 24.17748, "照片檔案": NaN, "招牌文字": "3犀家", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 12, "編號": 12, "照片名稱": 12, "X座標": 120.64516, "Y座標": 24.17758, "照片檔案": NaN, "招牌文字": "金點子珠寶", "分類代碼": "L7", "類別名稱": "珠寶金飾", "分級": 2}, {"OBJECTID": 13, "編號": 13, "照片名稱": 13, "X座標": 120.64514, "Y座標": 24.17721, "照片檔案": NaN, "招牌文字": "ADIDAS", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 14, "編號": 14, "照片名稱": 14, "X座標": 120.64508, "Y座標": 24.17697, "照片檔案": NaN, "招牌文字": "BIRKENSTOCK", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 15, "編號": 15, "照片名稱": 15, "X座標": 120.64509, "Y座標": 24.17694, "照片檔案": NaN, "招牌文字": "那個鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 16, "編號": 16, "照片名稱": 16, "X座標": 120.6451, "Y座標": 24.1765, "照片檔案": NaN, "招牌文字": "鶴茶樓", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 17, "編號": 17, "照片名稱": 17, "X座標": 120.64536, "Y座標": 24.17628, "照片檔案": NaN, "招牌文字": "崩潰潮玩", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 18, "編號": 18, "照片名稱": 18, "X座標": 120.64542, "Y座標": 24.17616, "照片檔案": NaN, "招牌文字": "四季流行館", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 19, "編號": 19, "照片名稱": 19, "X座標": 120.6454, "Y座標": 24.17611, "照片檔案": NaN, "招牌文字": "明倫蛋餅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 20, "編號": 20, "照片名稱": 20, "X座標": 120.64541, "Y座標": 24.17601, "照片檔案": NaN, "招牌文字": "日船章魚小丸子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 21, "編號": 21, "照片名稱": 21, "X座標": 120.64556, "Y座標": 24.17598, "照片檔案": NaN, "招牌文字": "炙燒牛排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 22, "編號": 22, "照片名稱": 22, "X座標": 120.64541, "Y座標": 24.17602, "照片檔案": NaN, "招牌文字": "繼光香香雞", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 23, "編號": 23, "照片名稱": 23, "X座標": 120.64555, "Y座標": 24.1759, "照片檔案": NaN, "招牌文字": "赤軍寶飾", "分類代碼": "L7", "類別名稱": "珠寶金飾", "分級": 2}, {"OBJECTID": 24, "編號": 24, "照片名稱": 24, "X座標": 120.6457, "Y座標": 24.17577, "照片檔案": NaN, "招牌文字": "臭豆腐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 25, "編號": 25, "照片名稱": 25, "X座標": 120.6458, "Y座標": 24.17568, "照片檔案": NaN, "招牌文字": "寵物公園", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 26, "編號": 26, "照片名稱": 26, "X座標": 120.6459, "Y座標": 24.17562, "照片檔案": NaN, "招牌文字": "寶雅", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 27, "編號": 27, "照片名稱": 27, "X座標": 120.64601, "Y座標": 24.17553, "照片檔案": NaN, "招牌文字": "豪品鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 28, "編號": 28, "照片名稱": 28, "X座標": 120.6462, "Y座標": 24.17542, "照片檔案": NaN, "招牌文字": "浪人鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 29, "編號": 29, "照片名稱": 29, "X座標": 120.6463, "Y座標": 24.17535, "照片檔案": NaN, "招牌文字": "三媽臭臭鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 30, "編號": 30, "照片名稱": 30, "X座標": 120.64629, "Y座標": 24.17535, "照片檔案": NaN, "招牌文字": "首爾韓鍋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 31, "編號": 31, "照片名稱": 31, "X座標": 120.64611, "Y座標": 24.17532, "照片檔案": NaN, "招牌文字": "KYMCO", "分類代碼": "L20", "類別名稱": "汽機車", "分級": 4}, {"OBJECTID": 32, "編號": 32, "照片名稱": 32, "X座標": 120.64542, "Y座標": 24.17585, "照片檔案": NaN, "招牌文字": "木瓜牛奶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 33, "編號": 33, "照片名稱": 33, "X座標": 120.64522, "Y座標": 24.17575, "照片檔案": NaN, "招牌文字": "五桐號", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 34, "編號": 34, "照片名稱": 34, "X座標": 120.64515, "Y座標": 24.17567, "照片檔案": NaN, "招牌文字": "螺螄粉", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 35, "編號": 35, "照片名稱": 35, "X座標": 120.64524, "Y座標": 24.17572, "照片檔案": NaN, "招牌文字": "炳叔烤玉米", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 36, "編號": 36, "照片名稱": 36, "X座標": 120.64522, "Y座標": 24.17568, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 37, "編號": 37, "照片名稱": 37, "X座標": 120.64532, "Y座標": 24.17633, "照片檔案": NaN, "招牌文字": "JINART", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 38, "編號": 38, "照片名稱": 38, "X座標": 120.6453, "Y座標": 24.17658, "照片檔案": NaN, "招牌文字": "將軍滷味", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 39, "編號": 39, "照片名稱": 39, "X座標": 120.64515, "Y座標": 24.17675, "照片檔案": NaN, "招牌文字": "公益彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 40, "編號": 40, "照片名稱": 40, "X座標": 120.64515, "Y座標": 24.1768, "照片檔案": NaN, "招牌文字": "高北牛乳大王", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 41, "編號": 41, "照片名稱": 41, "X座標": 120.6451, "Y座標": 24.17704, "照片檔案": NaN, "招牌文字": "萬氏福建炒麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 42, "編號": 42, "照片名稱": 42, "X座標": 120.64521, "Y座標": 24.17727, "照片檔案": NaN, "招牌文字": "JOJO荒唐炸雞", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 43, "編號": 43, "照片名稱": 43, "X座標": 120.6452, "Y座標": 24.17751, "照片檔案": NaN, "招牌文字": "大苑子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 44, "編號": 44, "照片名稱": 44, "X座標": 120.64521, "Y座標": 24.17753, "照片檔案": NaN, "招牌文字": "希望好茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 45, "編號": 45, "照片名稱": 45, "X座標": 120.64521, "Y座標": 24.17821, "照片檔案": NaN, "招牌文字": "微笑運動用品", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 46, "編號": 46, "照片名稱": 46, "X座標": 120.64522, "Y座標": 24.17834, "照片檔案": NaN, "招牌文字": "CONVERSE", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 47, "編號": 47, "照片名稱": 47, "X座標": 120.64522, "Y座標": 24.1784, "照片檔案": NaN, "招牌文字": "BASKETBALL", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 48, "編號": 48, "照片名稱": 48, "X座標": 120.644975, "Y座標": 24.17885, "照片檔案": NaN, "招牌文字": "花茶大師", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 49, "編號": 49, "照片名稱": 49, "X座標": 120.6453472, "Y座標": 24.17890278, "照片檔案": NaN, "招牌文字": "得意時袋", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 50, "編號": 50, "照片名稱": 50, "X座標": 120.64515, "Y座標": 24.17913333, "照片檔案": NaN, "招牌文字": "NB", "分類代碼": "L10", "類別名稱": "鞋類", "分級": 2}, {"OBJECTID": 51, "編號": 51, "照片名稱": 51, "X座標": 120.6450722, "Y座標": 24.17923889, "照片檔案": NaN, "招牌文字": "NET", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 52, "編號": 52, "照片名稱": 52, "X座標": 120.645125, "Y座標": 24.17982778, "照片檔案": NaN, "招牌文字": "台灣大哥大", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 53, "編號": 53, "照片名稱": 53, "X座標": 120.6451417, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "序序茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 54, "編號": 54, "照片名稱": 54, "X座標": 120.6451111, "Y座標": 24.18069722, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 55, "編號": 55, "照片名稱": 55, "X座標": 120.6451028, "Y座標": 24.18079722, "照片檔案": NaN, "招牌文字": "金安全鎖印", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 56, "編號": 56, "照片名稱": 56, "X座標": 120.6451111, "Y座標": 24.18085833, "照片檔案": NaN, "招牌文字": "福星小吃", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 57, "編號": 57, "照片名稱": 57, "X座標": 120.6451028, "Y座標": 24.181075, "照片檔案": NaN, "招牌文字": "拉普星球-劇本遊戲館", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 58, "編號": 58, "照片名稱": 58, "X座標": 120.6451028, "Y座標": 24.18115556, "照片檔案": NaN, "招牌文字": "皮衣批發買賣", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 59, "編號": 59, "照片名稱": 59, "X座標": 120.6450944, "Y座標": 24.18119167, "照片檔案": NaN, "招牌文字": "立言通訊", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 60, "編號": 60, "照片名稱": 60, "X座標": 120.6451028, "Y座標": 24.18118056, "照片檔案": NaN, "招牌文字": "大埔鐵板燒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 61, "編號": 61, "照片名稱": 61, "X座標": 120.6451028, "Y座標": 24.1812, "照片檔案": NaN, "招牌文字": "傑昇通信", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 62, "編號": 62, "照片名稱": 62, "X座標": 120.6449444, "Y座標": 24.18126389, "照片檔案": NaN, "招牌文字": "解毒毒蛇粉", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 63, "編號": 63, "照片名稱": 63, "X座標": 120.6448972, "Y座標": 24.18134444, "照片檔案": NaN, "招牌文字": "YAMAHA", "分類代碼": "L20", "類別名稱": "汽機車", "分級": 4}, {"OBJECTID": 64, "編號": 64, "照片名稱": 64, "X座標": 120.6449194, "Y座標": 24.18143056, "照片檔案": NaN, "招牌文字": "龍鬚糖白糖蔥", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 65, "編號": 65, "照片名稱": 65, "X座標": 120.6450583, "Y座標": 24.18163056, "照片檔案": NaN, "招牌文字": "港媽餡餅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 66, "編號": 66, "照片名稱": 66, "X座標": 120.6450583, "Y座標": 24.18163333, "照片檔案": NaN, "招牌文字": "壽司專門店", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 67, "編號": 67, "照片名稱": 67, "X座標": 120.6450583, "Y座標": 24.18163056, "照片檔案": NaN, "招牌文字": "老田庄", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 68, "編號": 68, "照片名稱": 68, "X座標": 120.6449361, "Y座標": 24.18190556, "照片檔案": NaN, "招牌文字": "大茗", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 69, "編號": 69, "照片名稱": 69, "X座標": 120.6449361, "Y座標": 24.18184722, "照片檔案": NaN, "招牌文字": "7月11日", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 70, "編號": 70, "照片名稱": 70, "X座標": 120.6449583, "Y座標": 24.18168889, "照片檔案": NaN, "招牌文字": "蓮心冰", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 71, "編號": 71, "照片名稱": 71, "X座標": 120.6450056, "Y座標": 24.18163333, "照片檔案": NaN, "招牌文字": "踏踏食食 上海湯包", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 72, "編號": 72, "照片名稱": 72, "X座標": 120.6450361, "Y座標": 24.18158611, "照片檔案": NaN, "招牌文字": "公益彩券", "分類代碼": "L22", "類別名稱": "特許商業", "分級": 4}, {"OBJECTID": 73, "編號": 73, "照片名稱": 73, "X座標": 120.6450417, "Y座標": 24.18153611, "照片檔案": NaN, "招牌文字": "南洋一哥", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 74, "編號": 74, "照片名稱": 74, "X座標": 120.6450417, "Y座標": 24.18147222, "照片檔案": NaN, "招牌文字": "逢甲燒餅豆漿", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 75, "編號": 75, "照片名稱": 75, "X座標": 120.6450583, "Y座標": 24.181425, "照片檔案": NaN, "招牌文字": "豚骨麻辣燙", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 76, "編號": 76, "照片名稱": 76, "X座標": 120.6450194, "Y座標": 24.18140556, "照片檔案": NaN, "招牌文字": "炒飯英雄", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 77, "編號": 77, "照片名稱": 77, "X座標": 120.64505, "Y座標": 24.18134444, "照片檔案": NaN, "招牌文字": "小竹屋日式料理", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 78, "編號": 78, "照片名稱": 78, "X座標": 120.64505, "Y座標": 24.18128889, "照片檔案": NaN, "招牌文字": "招牌鴨肉飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 79, "編號": 79, "照片名稱": 79, "X座標": 120.6450667, "Y座標": 24.18126111, "照片檔案": NaN, "招牌文字": "清心福全", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 80, "編號": 80, "照片名稱": 80, "X座標": 120.6451028, "Y座標": 24.18101111, "照片檔案": NaN, "招牌文字": "冒香香", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 81, "編號": 81, "照片名稱": 81, "X座標": 120.6450806, "Y座標": 24.18093056, "照片檔案": NaN, "招牌文字": "A米炊飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 82, "編號": 82, "照片名稱": 82, "X座標": 120.6450667, "Y座標": 24.18085, "照片檔案": NaN, "招牌文字": "松鶴拉麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 83, "編號": 83, "照片名稱": 83, "X座標": 120.64505, "Y座標": 24.18080833, "照片檔案": NaN, "招牌文字": "全家 FamilyMart", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 84, "編號": 84, "照片名稱": 84, "X座標": 120.645125, "Y座標": 24.18064444, "照片檔案": NaN, "招牌文字": "年輕人眼鏡", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 85, "編號": 85, "照片名稱": 85, "X座標": 120.64505, "Y座標": 24.18035, "照片檔案": NaN, "招牌文字": "虎頭蜂零食販賣機", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 86, "編號": 86, "照片名稱": 86, "X座標": 120.6450667, "Y座標": 24.180325, "照片檔案": NaN, "招牌文字": "逢夾客", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 87, "編號": 87, "照片名稱": 87, "X座標": 120.6450667, "Y座標": 24.18031389, "照片檔案": NaN, "招牌文字": "柒息地串炸屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 88, "編號": 88, "照片名稱": 88, "X座標": 120.645125, "Y座標": 24.18022778, "照片檔案": NaN, "招牌文字": "一豕居", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 89, "編號": 89, "照片名稱": 89, "X座標": 120.6451556, "Y座標": 24.18015, "照片檔案": NaN, "招牌文字": "ASA PERFUME", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 90, "編號": 90, "照片名稱": 90, "X座標": 120.6450722, "Y座標": 24.18009444, "照片檔案": NaN, "招牌文字": "東大牛排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 91, "編號": 91, "照片名稱": 91, "X座標": 120.6450806, "Y座標": 24.18005833, "照片檔案": NaN, "招牌文字": "遠傳FET", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 92, "編號": 92, "照片名稱": 92, "X座標": 120.6450278, "Y座標": 24.17984722, "照片檔案": NaN, "招牌文字": "真豪按摩", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 93, "編號": 93, "照片名稱": 93, "X座標": 120.6450722, "Y座標": 24.17978611, "照片檔案": NaN, "招牌文字": "CW手機配件專賣", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 94, "編號": 94, "照片名稱": 94, "X座標": 120.6451194, "Y座標": 24.17961944, "照片檔案": NaN, "招牌文字": "ISPO+", "分類代碼": "L13", "類別名稱": "運動休閒", "分級": 3}, {"OBJECTID": 95, "編號": 95, "照片名稱": 95, "X座標": 120.64515, "Y座標": 24.17945556, "照片檔案": NaN, "招牌文字": "裕閔牙醫", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 96, "編號": 96, "照片名稱": 96, "X座標": 120.64515, "Y座標": 24.17940278, "照片檔案": NaN, "招牌文字": "ONE BOY", "分類代碼": "L2", "類別名稱": "服裝飾品", "分級": 2}, {"OBJECTID": 97, "編號": 97, "照片名稱": 97, "X座標": 120.64515, "Y座標": 24.17935833, "照片檔案": NaN, "招牌文字": "屈臣氏", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 98, "編號": 98, "照片名稱": 98, "X座標": 120.64515, "Y座標": 24.1789, "照片檔案": NaN, "招牌文字": "光南大批發", "分類代碼": "L11", "類別名稱": "家用家飾", "分級": 2}, {"OBJECTID": 99, "編號": 99, "照片名稱": 99, "X座標": 120.6452417, "Y座標": 24.17888333, "照片檔案": NaN, "招牌文字": "碧根逢甲酒店", "分類代碼": "L16", "類別名稱": "旅館住宿", "分級": 6}, {"OBJECTID": 100, "編號": 100, "照片名稱": 100, "X座標": 120.6452861, "Y座標": 24.17885833, "照片檔案": NaN, "招牌文字": "康是美", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 101, "編號": 101, "照片名稱": 101, "X座標": 120.6455389, "Y座標": 24.17882222, "照片檔案": NaN, "招牌文字": "JINART", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 102, "編號": 102, "照片名稱": 102, "X座標": 120.6458806, "Y座標": 24.17885278, "照片檔案": NaN, "招牌文字": "3C手機配件", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 103, "編號": 103, "照片名稱": 103, "X座標": 120.64595, "Y座標": 24.17885278, "照片檔案": NaN, "招牌文字": "年輕人眼鏡", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 104, "編號": 104, "照片名稱": 104, "X座標": 120.6459972, "Y座標": 24.17889444, "照片檔案": NaN, "招牌文字": "WAWA CATCHER", "分類代碼": "L26", "類別名稱": "娃娃機", "分級": 3}, {"OBJECTID": 105, "編號": 105, "照片名稱": 105, "X座標": 120.6460278, "Y座標": 24.17891389, "照片檔案": NaN, "招牌文字": "三星", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 106, "編號": 106, "照片名稱": 106, "X座標": 120.6460806, "Y座標": 24.17892778, "照片檔案": NaN, "招牌文字": "友青食堂", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 107, "編號": 107, "照片名稱": 107, "X座標": 120.6461944, "Y座標": 24.17893333, "照片檔案": NaN, "招牌文字": "PHOTOISM", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 108, "編號": 108, "照片名稱": 108, "X座標": 120.6462778, "Y座標": 24.17893611, "照片檔案": NaN, "招牌文字": "MAGEASY", "分類代碼": "L4", "類別名稱": "通訊電器", "分級": 4}, {"OBJECTID": 109, "編號": 109, "照片名稱": 109, "X座標": 120.6464222, "Y座標": 24.17886667, "照片檔案": NaN, "招牌文字": "萊爾富", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 110, "編號": 110, "照片名稱": 110, "X座標": 120.6466222, "Y座標": 24.17906389, "照片檔案": NaN, "招牌文字": "全家 FamilyMart", "分類代碼": "L14", "類別名稱": "便利商店", "分級": 1}, {"OBJECTID": 111, "編號": 111, "照片名稱": 111, "X座標": 120.6465833, "Y座標": 24.17927222, "照片檔案": NaN, "招牌文字": "大逢甲小辣椒", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 112, "編號": 112, "照片名稱": 112, "X座標": 120.6465833, "Y座標": 24.17933333, "照片檔案": NaN, "招牌文字": "大學城", "分類代碼": "L18", "類別名稱": "眼鏡", "分級": 2}, {"OBJECTID": 113, "編號": 113, "照片名稱": 113, "X座標": 120.6466, "Y座標": 24.17950556, "照片檔案": NaN, "招牌文字": "蝦皮店到店", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 114, "編號": 114, "照片名稱": 114, "X座標": 120.6465306, "Y座標": 24.17961944, "照片檔案": NaN, "招牌文字": "白浪春禾", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 115, "編號": 115, "照片名稱": 115, "X座標": 120.6465389, "Y座標": 24.17973056, "照片檔案": NaN, "招牌文字": "亞太影印中心", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 116, "編號": 116, "照片名稱": 116, "X座標": 120.6465694, "Y座標": 24.17980556, "照片檔案": NaN, "招牌文字": "耍廢茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 117, "編號": 117, "照片名稱": 117, "X座標": 120.6465389, "Y座標": 24.17999167, "照片檔案": NaN, "招牌文字": "日糧便當", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 118, "編號": 118, "照片名稱": 118, "X座標": 120.6465139, "Y座標": 24.18008889, "照片檔案": NaN, "招牌文字": "車輪餅手作坊", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 119, "編號": 119, "照片名稱": 119, "X座標": 120.6465222, "Y座標": 24.18008889, "照片檔案": NaN, "招牌文字": "顏太煮奶茶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 120, "編號": 120, "照片名稱": 120, "X座標": 120.6465444, "Y座標": 24.18020556, "照片檔案": NaN, "招牌文字": "花月屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 121, "編號": 121, "照片名稱": 121, "X座標": 120.6465444, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "嘉成影印", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 122, "編號": 122, "照片名稱": 122, "X座標": 120.6465444, "Y座標": 24.18023056, "照片檔案": NaN, "招牌文字": "辣訣", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 123, "編號": 123, "照片名稱": 123, "X座標": 120.6465917, "Y座標": 24.18033056, "照片檔案": NaN, "招牌文字": "雞肉本家", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 124, "編號": 124, "照片名稱": 124, "X座標": 120.6465611, "Y座標": 24.18041667, "照片檔案": NaN, "招牌文字": "世鋒晨晨影印店", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 125, "編號": 125, "照片名稱": 125, "X座標": 120.6465444, "Y座標": 24.18050556, "照片檔案": NaN, "招牌文字": "FULU FULU", "分類代碼": "L3", "類別名稱": "美容美體", "分級": 4}, {"OBJECTID": 126, "編號": 126, "照片名稱": 126, "X座標": 120.6465306, "Y座標": 24.18076389, "照片檔案": NaN, "招牌文字": "BESSIE KITCHEN", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 127, "編號": 127, "照片名稱": 127, "X座標": 120.6464083, "Y座標": 24.18189167, "照片檔案": NaN, "招牌文字": "龍貓雞排", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 128, "編號": 128, "照片名稱": 128, "X座標": 120.6463694, "Y座標": 24.18182778, "照片檔案": NaN, "招牌文字": "恐龍電玩", "分類代碼": "L17", "類別名稱": "次文化店", "分級": 2}, {"OBJECTID": 129, "編號": 129, "照片名稱": 129, "X座標": 120.6463611, "Y座標": 24.18171389, "照片檔案": NaN, "招牌文字": "一品豆花", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 130, "編號": 130, "照片名稱": 130, "X座標": 120.6463083, "Y座標": 24.18164444, "照片檔案": NaN, "招牌文字": "元美影印中心", "分類代碼": "L12", "類別名稱": "一般服務", "分級": 4}, {"OBJECTID": 131, "編號": 131, "照片名稱": 131, "X座標": 120.6462944, "Y座標": 24.18160556, "照片檔案": NaN, "招牌文字": "夏帕義大利麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 132, "編號": 132, "照片名稱": 132, "X座標": 120.6462944, "Y座標": 24.18157778, "照片檔案": NaN, "招牌文字": "台宏診所", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 133, "編號": 133, "照片名稱": 133, "X座標": 120.6462944, "Y座標": 24.18153611, "照片檔案": NaN, "招牌文字": "一杯紅", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 134, "編號": 134, "照片名稱": 134, "X座標": 120.646325, "Y座標": 24.18147222, "照片檔案": NaN, "招牌文字": "燒臘快餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 135, "編號": 135, "照片名稱": 135, "X座標": 120.6463083, "Y座標": 24.18139444, "照片檔案": NaN, "招牌文字": "泰漾泰式簡餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 136, "編號": 136, "照片名稱": 136, "X座標": 120.6463167, "Y座標": 24.18134167, "照片檔案": NaN, "招牌文字": "木瓜牛奶", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 137, "編號": 137, "照片名稱": 137, "X座標": 120.6462861, "Y座標": 24.18122222, "照片檔案": NaN, "招牌文字": "甲尚宝", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 138, "編號": 138, "照片名稱": 138, "X座標": 120.6463306, "Y座標": 24.18118611, "照片檔案": NaN, "招牌文字": "烤肉飯", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 139, "編號": 139, "照片名稱": 139, "X座標": 120.6462944, "Y座標": 24.18112778, "照片檔案": NaN, "招牌文字": "炒泡麵小子", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 140, "編號": 140, "照片名稱": 140, "X座標": 120.6463, "Y座標": 24.18110556, "照片檔案": NaN, "招牌文字": "牧羊人", "分類代碼": "L8", "類別名稱": "娛樂場所", "分級": 3}, {"OBJECTID": 141, "編號": 141, "照片名稱": 141, "X座標": 120.6462944, "Y座標": 24.18107778, "照片檔案": NaN, "招牌文字": "50嵐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 142, "編號": 142, "照片名稱": 142, "X座標": 120.6463472, "Y座標": 24.18078333, "照片檔案": NaN, "招牌文字": "拾玖茶屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 143, "編號": 143, "照片名稱": 143, "X座標": 120.6462333, "Y座標": 24.18185833, "照片檔案": NaN, "招牌文字": "豫春園", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 144, "編號": 144, "照片名稱": 144, "X座標": 120.646125, "Y座標": 24.18188333, "照片檔案": NaN, "招牌文字": "豪客自助餐", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 145, "編號": 145, "照片名稱": 145, "X座標": 120.6460111, "Y座標": 24.18187222, "照片檔案": NaN, "招牌文字": "巧雅10元商店", "分類代碼": "L11", "類別名稱": "家用家飾", "分級": 2}, {"OBJECTID": 146, "編號": 146, "照片名稱": 146, "X座標": 120.6459056, "Y座標": 24.18187222, "照片檔案": NaN, "招牌文字": "國佑牙醫診所", "分類代碼": "L6", "類別名稱": "診所醫療", "分級": 5}, {"OBJECTID": 147, "編號": 147, "照片名稱": 147, "X座標": 120.6458806, "Y座標": 24.18186667, "照片檔案": NaN, "招牌文字": "丼飯食堂力軒屋", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 148, "編號": 148, "照片名稱": 148, "X座標": 120.6458278, "Y座標": 24.18184444, "照片檔案": NaN, "招牌文字": "乾拌麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 149, "編號": 149, "照片名稱": 149, "X座標": 120.6458139, "Y座標": 24.18185556, "照片檔案": NaN, "招牌文字": "大吉拉麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}, {"OBJECTID": 150, "編號": 150, "照片名稱": 150, "X座標": 120.6456972, "Y座標": 24.18186667, "照片檔案": NaN, "招牌文字": "米嵐義大利麵", "分類代碼": "L1", "類別名稱": "餐飲烘培", "分級": 1}];
+
+    const PALETTE = [
+      "#2563eb", "#d97706", "#059669", "#dc2626", "#7c3aed",
+      "#0891b2", "#db2777", "#65a30d", "#4f46e5", "#ea580c",
+      "#0d9488", "#9333ea"
+    ];
+
+    let rawRecords = [...EMBEDDED_RECORDS];
+    let resultRecords = [];
+    let hoveredPoint = null;
+
+    const epsSlider = document.getElementById("epsSlider");
+    const epsVal = document.getElementById("epsVal");
+    const minSamplesSlider = document.getElementById("minSamplesSlider");
+    const minSamplesVal = document.getElementById("minSamplesVal");
+    const csvInput = document.getElementById("csvInput");
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const selectAllBtn = document.getElementById("selectAllBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const canvas = document.getElementById("scatterCanvas");
+    const ctx = canvas.getContext("2d");
+    const tooltip = document.getElementById("tooltip");
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const splitLine = (line) => {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === "," && !inQuotes) {
+            out.push(cur);
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur);
+        return out;
+      };
+
+      const headers = splitLine(lines[0]).map(h => h.replace(/^\uFEFF/, "").trim());
+      return lines.slice(1).map(line => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => {
+          const raw = vals[idx] !== undefined ? vals[idx].trim() : "";
+          if (raw === "") {
+            obj[h] = null;
+          } else if (["X座標", "Y座標", "分級", "編號", "照片名稱", "OBJECTID"].includes(h)) {
+            const num = Number(raw);
+            obj[h] = Number.isNaN(num) ? raw : num;
+          } else {
+            obj[h] = raw;
+          }
+        });
+        return obj;
+      });
+    }
+
+    function runTieredDBSCAN(records, epsMeters, minSamples) {
+      const valid = records.filter(r =>
+        typeof r["X座標"] === "number" && !Number.isNaN(r["X座標"]) &&
+        typeof r["Y座標"] === "number" && !Number.isNaN(r["Y座標"]) &&
+        typeof r["分級"] === "number" && !Number.isNaN(r["分級"])
+      );
+      if (valid.length === 0) return [];
+
+      let minX = Infinity, minY = Infinity, sumY = 0;
+      for (const r of valid) {
+        if (r["X座標"] < minX) minX = r["X座標"];
+        if (r["Y座標"] < minY) minY = r["Y座標"];
+        sumY += r["Y座標"];
+      }
+      const latMean = sumY / valid.length;
+      const mPerDegLat = 111320.0;
+      const mPerDegLon = 111320.0 * Math.cos((latMean * Math.PI) / 180.0);
+
+      const pts = valid.map((r, idx) => ({
+        origIdx: idx,
+        tier: Number(r["分級"]),
+        xm: (r["X座標"] - minX) * mPerDegLon,
+        ym: (r["Y座標"] - minY) * mPerDegLat
+      }));
+
+      const locked = new Array(pts.length).fill(null);
+      let nextClusterId = 0;
+      const tiers = Array.from(new Set(pts.map(p => p.tier))).sort((a, b) => a - b);
+
+      for (const tier of tiers) {
+        const subIndices = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].tier <= tier) subIndices.push(i);
+        }
+        const n = subIndices.length;
+        const adj = Array.from({ length: n }, () => []);
+        const epsSq = epsMeters * epsMeters;
+
+        for (let a = 0; a < n; a++) {
+          const pa = pts[subIndices[a]];
+          for (let b = a; b < n; b++) {
+            const pb = pts[subIndices[b]];
+            const dx = pa.xm - pb.xm;
+            const dy = pa.ym - pb.ym;
+            if (dx * dx + dy * dy <= epsSq) {
+              adj[a].push(b);
+              if (a !== b) adj[b].push(a);
+            }
+          }
+        }
+
+        const isCore = adj.map(nbrs => nbrs.length >= minSamples);
+        const rawLabels = new Array(n).fill(-1);
+        let localCid = 0;
+
+        for (let a = 0; a < n; a++) {
+          if (rawLabels[a] !== -1 || !isCore[a]) continue;
+          rawLabels[a] = localCid;
+          const stack = [...adj[a]];
+          while (stack.length > 0) {
+            const cur = stack.pop();
+            if (rawLabels[cur] === -1) {
+              rawLabels[cur] = localCid;
+              if (isCore[cur]) {
+                for (const nb of adj[cur]) {
+                  if (rawLabels[nb] === -1) stack.push(nb);
+                }
+              }
+            }
+          }
+          localCid++;
+        }
+
+        const newMap = new Map();
+        for (let k = 0; k < n; k++) {
+          const globalIdx = subIndices[k];
+          const rl = rawLabels[k];
+          if (locked[globalIdx] !== null && locked[globalIdx] >= 0) {
+            continue;
+          }
+          if (rl === -1) {
+            locked[globalIdx] = -1;
+          } else {
+            if (!newMap.has(rl)) {
+              newMap.set(rl, nextClusterId++);
+            }
+            locked[globalIdx] = newMap.get(rl);
+          }
+        }
+      }
+
+      return valid.map((r, idx) => ({
+        ...r,
+        DBSCAN群組: locked[idx]
+      }));
+    }
+
+    function renderSummary(rows) {
+      const wrap = document.getElementById("summaryWrap");
+      const clusterNote = document.getElementById("clusterCountNote");
+      if (!rows.length) {
+        wrap.innerHTML = "<div style='padding:12px;'>無資料</div>";
+        return;
+      }
+
+      const tiers = Array.from(new Set(rows.map(r => r["分級"]))).sort((a, b) => a - b);
+      const clusters = Array.from(new Set(rows.map(r => r["DBSCAN群組"]))).sort((a, b) => a - b);
+      const nonNoiseCount = clusters.filter(c => c >= 0).length;
+      const noiseCount = rows.filter(r => r["DBSCAN群組"] === -1).length;
+      clusterNote.textContent = `有效群組：${nonNoiseCount} 個｜雜訊點：${noiseCount} 筆`;
+
+      const counts = {};
+      tiers.forEach(t => {
+        counts[t] = {};
+        clusters.forEach(c => (counts[t][c] = 0));
+      });
+      rows.forEach(r => {
+        counts[r["分級"]][r["DBSCAN群組"]] += 1;
+      });
+
+      let html = "<table><thead><tr><th>分級</th>";
+      clusters.forEach(c => {
+        html += `<th>${c === -1 ? "雜訊 (-1)" : "群組 " + c}</th>`;
+      });
+      html += "<th>合計</th></tr></thead><tbody>";
+
+      const colTotals = {};
+      clusters.forEach(c => (colTotals[c] = 0));
+
+      tiers.forEach(t => {
+        let rowSum = 0;
+        html += `<tr><td><strong>${t}</strong></td>`;
+        clusters.forEach(c => {
+          const v = counts[t][c];
+          rowSum += v;
+          colTotals[c] += v;
+          html += `<td>${v || ""}</td>`;
+        });
+        html += `<td><strong>${rowSum}</strong></td></tr>`;
+      });
+
+      html += "<tr><td><strong>合計</strong></td>";
+      clusters.forEach(c => {
+        html += `<td><strong>${colTotals[c]}</strong></td>`;
+      });
+      html += `<td><strong>${rows.length}</strong></td></tr></tbody></table>`;
+
+      wrap.innerHTML = html;
+    }
+
+    function renderDetail(rows) {
+      const wrap = document.getElementById("detailWrap");
+      const rowNote = document.getElementById("rowCountNote");
+      rowNote.textContent = `共 ${rows.length} 筆`;
+
+      const cols = ["編號", "招牌文字", "類別名稱", "分級", "X座標", "Y座標", "DBSCAN群組"];
+      let html = "<table><thead><tr>";
+      cols.forEach(c => {
+        html += `<th class="${c === "招牌文字" ? "left" : ""}">${c}</th>`;
+      });
+      html += "</tr></thead><tbody>";
+
+      rows.forEach(r => {
+        html += "<tr>";
+        cols.forEach(c => {
+          let val = r[c] ?? "";
+          if ((c === "X座標" || c === "Y座標") && typeof r[c] === "number") {
+            val = r[c].toFixed(5);
+          }
+          html += `<td class="${c === "招牌文字" ? "left" : ""}">${val}</td>`;
+        });
+        html += "</tr>";
+      });
+
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+    }
+
+    function getVisibleTiers() {
+      return Array.from(document.querySelectorAll(".tier-cb"))
+        .filter(cb => cb.checked)
+        .map(cb => Number(cb.value));
+    }
+
+    function syncCanvasResolution() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, Math.floor(rect.width * dpr));
+      const h = Math.max(260, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w, h, dpr };
+    }
+
+    let drawnPoints = [];
+
+    function renderScatter() {
+      const { w, h, dpr } = syncCanvasResolution();
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const cw = w / dpr;
+      const ch = h / dpr;
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const visibleTiers = getVisibleTiers();
+      const plotRows = resultRecords.filter(r => visibleTiers.includes(Number(r["分級"])));
+
+      const pad = { top: 24, right: 24, bottom: 44, left: 68 };
+      const plotW = Math.max(60, cw - pad.left - pad.right);
+      const plotH = Math.max(60, ch - pad.top - pad.bottom);
+
+      // 網格與軸線
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.left + (plotW * i) / 4;
+        const gy = pad.top + (plotH * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(gx, pad.top);
+        ctx.lineTo(gx, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pad.left, gy);
+        ctx.lineTo(pad.left + plotW, gy);
+        ctx.stroke();
+      }
+
+      if (!plotRows.length) {
+        ctx.fillStyle = "#6b7280";
+        ctx.font = "14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("目前未勾選任何分級或無可繪製資料", cw / 2, ch / 2);
+        drawnPoints = [];
+        ctx.restore();
+        return;
+      }
+
+      let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+      for (const r of resultRecords) {
+        if (r["X座標"] < xMin) xMin = r["X座標"];
+        if (r["X座標"] > xMax) xMax = r["X座標"];
+        if (r["Y座標"] < yMin) yMin = r["Y座標"];
+        if (r["Y座標"] > yMax) yMax = r["Y座標"];
+      }
+      const xSpan = (xMax - xMin) || 1e-5;
+      const ySpan = (yMax - yMin) || 1e-5;
+
+      // 刻度文字
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 4; i++) {
+        const xv = xMin + (xSpan * i) / 4;
+        const gx = pad.left + (plotW * i) / 4;
+        ctx.fillText(xv.toFixed(4), gx, pad.top + plotH + 18);
+      }
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const yv = yMin + (ySpan * i) / 4;
+        const gy = pad.top + plotH - (plotH * i) / 4;
+        ctx.fillText(yv.toFixed(4), pad.left - 8, gy + 4);
+      }
+
+      // 固定群組色票
+      const allClusters = Array.from(new Set(resultRecords.map(r => r["DBSCAN群組"]))).sort((a, b) => a - b);
+      const colorMap = new Map();
+      let cIdx = 0;
+      allClusters.forEach(c => {
+        if (c >= 0) {
+          colorMap.set(c, PALETTE[cIdx % PALETTE.length]);
+          cIdx++;
+        }
+      });
+
+      drawnPoints = [];
+      for (const r of plotRows) {
+        const px = pad.left + ((r["X座標"] - xMin) / xSpan) * plotW;
+        const py = pad.top + plotH - ((r["Y座標"] - yMin) / ySpan) * plotH;
+        const cid = r["DBSCAN群組"];
+        drawnPoints.push({ px, py, row: r });
+
+        if (cid === -1) {
+          ctx.strokeStyle = "#6b7280";
+          ctx.lineWidth = 1.6;
+          const s = 4;
+          ctx.beginPath();
+          ctx.moveTo(px - s, py - s);
+          ctx.lineTo(px + s, py + s);
+          ctx.moveTo(px + s, py - s);
+          ctx.lineTo(px - s, py + s);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = colorMap.get(cid) || "#2563eb";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      if (hoveredPoint) {
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hoveredPoint.px, hoveredPoint.py, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function updateAll() {
+      const eps = Number(epsSlider.value);
+      const minSamples = Number(minSamplesSlider.value);
+      epsVal.textContent = `${eps.toFixed(1)} m`;
+      minSamplesVal.textContent = String(minSamples);
+
+      resultRecords = runTieredDBSCAN(rawRecords, eps, minSamples);
+      renderSummary(resultRecords);
+      renderDetail(resultRecords);
+      renderScatter();
+    }
+
+    function exportCSV() {
+      if (!resultRecords.length) {
+        alert("目前沒有可匯出的分類成果。");
+        return;
+      }
+      const headers = Array.from(new Set(resultRecords.flatMap(r => Object.keys(r))));
+      const escapeCell = (v) => {
+        if (v === null || v === undefined) return "";
+        const s = String(v);
+        if (s.includes('"') || s.includes(",") || s.includes("\n")) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+      const csvLines = [
+        headers.map(escapeCell).join(","),
+        ...resultRecords.map(r => headers.map(h => escapeCell(r[h])).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "DBSCAN分類成果.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    epsSlider.addEventListener("input", () => {
+      epsVal.textContent = `${Number(epsSlider.value).toFixed(1)} m`;
+    });
+    epsSlider.addEventListener("change", updateAll);
+
+    minSamplesSlider.addEventListener("input", () => {
+      minSamplesVal.textContent = String(minSamplesSlider.value);
+    });
+    minSamplesSlider.addEventListener("change", updateAll);
+
+    runBtn.addEventListener("click", updateAll);
+    exportBtn.addEventListener("click", exportCSV);
+
+    document.querySelectorAll(".tier-cb").forEach(cb => {
+      cb.addEventListener("change", renderScatter);
+    });
+    selectAllBtn.addEventListener("click", () => {
+      document.querySelectorAll(".tier-cb").forEach(cb => (cb.checked = true));
+      renderScatter();
+    });
+    clearAllBtn.addEventListener("click", () => {
+      document.querySelectorAll(".tier-cb").forEach(cb => (cb.checked = false));
+      renderScatter();
+    });
+
+    csvInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const parsed = parseCSV(String(ev.target?.result || ""));
+        if (!parsed.length || !("X座標" in parsed[0]) || !("Y座標" in parsed[0]) || !("分級" in parsed[0])) {
+          alert("CSV 需包含 X座標、Y座標、分級 欄位。");
+          return;
+        }
+        rawRecords = parsed;
+        document.getElementById("dataBadge").textContent = `已載入：${file.name}（${parsed.length} 筆）`;
+        updateAll();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let found = null;
+      let bestDist = 10;
+      for (const p of drawnPoints) {
+        const d = Math.hypot(p.px - mx, p.py - my);
+        if (d <= bestDist) {
+          bestDist = d;
+          found = p;
+        }
+      }
+      if (found !== hoveredPoint) {
+        hoveredPoint = found;
+        renderScatter();
+      }
+      if (found) {
+        const r = found.row;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${e.clientX + 14}px`;
+        tooltip.style.top = `${e.clientY + 14}px`;
+        tooltip.innerHTML =
+          `<strong>${r["招牌文字"] ?? "(無招牌文字)"}</strong><br/>` +
+          `分級：${r["分級"]}｜群組：${r["DBSCAN群組"] === -1 ? "雜訊 (-1)" : r["DBSCAN群組"]}<br/>` +
+          `類別：${r["類別名稱"] ?? "-"}<br/>` +
+          `座標：(${Number(r["X座標"]).toFixed(5)}, ${Number(r["Y座標"]).toFixed(5)})`;
+      } else {
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoveredPoint = null;
+      tooltip.style.display = "none";
+      renderScatter();
+    });
+
+    window.addEventListener("resize", renderScatter);
+
+    updateAll();
   </script>
 </body>
 </html>
